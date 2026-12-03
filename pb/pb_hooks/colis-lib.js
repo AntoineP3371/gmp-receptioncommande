@@ -80,7 +80,7 @@ function mailHtml(r, hasPhoto, base) {
   const got = r.getInt("nb_recus");
   const complete = r.getString("etat") === "complete";
   const lignes = [];
-  lignes.push(complete ? "✅ <b>Commande complète</b>" : "⚠️ <b>Commande incomplète</b> : il manque des éléments");
+  if (!complete) lignes.push("⚠️ <b>Commande incomplète</b> : il manque des éléments");
   lignes.push("Colis reçus : <b>" + got + "</b>");
   if (r.getBool("abime")) lignes.push("⚠️ <b>Colis abîmé</b> à l'arrivée");
   lignes.push("À récupérer : <b>" + esc(r.getString("lieu")) + "</b>");

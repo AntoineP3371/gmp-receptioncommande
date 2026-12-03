@@ -231,17 +231,7 @@
           <textarea id="com" rows="3" placeholder="Ex. boîte écrasée, il manque la notice…">${esc(f.commentaire)}</textarea>
         </div>
         <div class="scol">
-          <h3 style="margin-top:0">La commande est…</h3>
-          <div class="choices">
-            <button class="choice good ${f.etat === "complete" ? "on" : ""}" data-etat="complete">✅ Complète</button>
-            <button class="choice bad ${f.etat === "incomplete" ? "on" : ""}" data-etat="incomplete">⚠️ Incomplète</button>
-          </div>
-          <h3>État du colis</h3>
-          <div class="choices">
-            <button class="choice good ${!f.abime ? "on" : ""}" data-abime="0">👍 Intact</button>
-            <button class="choice bad ${f.abime ? "on" : ""}" data-abime="1">💥 Abîmé</button>
-          </div>
-          <h3>Mis à disposition à…</h3>
+          <h3 style="margin-top:0">Mis à disposition à…</h3>
           <div class="choices">${lieux.map((l) => `<button class="choice ${f.lieu === l ? "on" : ""}" data-lieu="${esc(l)}">📍 ${esc(l)}</button>`).join("")}</div>
           <h3>Opérateur <span class="note" style="text-transform:none">(facultatif)</span></h3>
           ${operateurs.length ? `<div class="choices" id="opbtns">${operateurs.map((o) => `<button class="choice ${f.operateur === o ? "on" : ""}" data-op="${esc(o)}">${RC.emojiOf(o) || "👤"} ${esc(o)}</button>`).join("")}</div>` : ""}

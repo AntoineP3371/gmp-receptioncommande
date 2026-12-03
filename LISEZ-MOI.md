@@ -3,7 +3,7 @@
 Pages :
 
 - `index.html` — accueil (deux gros boutons).
-- `reception.html` — **opérateurs** : tuiles de commandes, recherche, filtre par fournisseur et par personne, sélection de plusieurs commandes, validation (complète / incomplète, nombre de colis reçus, intact / abîmé, lieu de mise à disposition) → un e-mail part au commandeur.
+- `reception.html` — **opérateurs** : tuiles de commandes, recherche, filtre par fournisseur et par personne, sélection de plusieurs commandes, validation (nombre de colis reçus, lieu de mise à disposition, opérateur, commentaire) → un e-mail part au commandeur.
 - `admin.html` — **administration** (compte requis) : toutes les commandes et réceptions (filtres, recherche, statut du mail, photo), **export Excel** de la vue filtrée, **modification** (✏️) ou **annulation** (↩️) d'une réception, suppression d'une ligne, édition des **fournisseurs courants** et de la **liste des opérateurs**.
 - `photo.html` — page ouverte par le QR code sur le téléphone de l'opérateur (photo de la réception).
 - `commande.html` — **commandeur** : déclare sa commande (nom, e-mail, fournisseur, contenu, n° de commande), retrouve ses commandes et leur état, peut annuler.
