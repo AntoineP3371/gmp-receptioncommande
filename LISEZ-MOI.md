@@ -89,7 +89,7 @@ Bouton ✏️ sur chaque ligne « Attendue » : prénom, nom, **adresse e-mail**
 
 - **Colonne de filtres à gauche** : une liste verticale de **fournisseurs** (point de couleur et nombre de commandes) puis de **personnes** en attente de commande, avec de grandes zones à toucher. Elle reste affichée pendant qu'on fait défiler les tuiles et défile seule quand il y a beaucoup de personnes. Toucher un élément filtre, le retoucher retire le filtre ; **Effacer** remet tout à zéro.
 - **À droite** : la recherche, les boutons (Effacer, ＋ Colis non déclaré, ☰ Liste, ⌨), les onglets « À réceptionner » / « Déjà réceptionnés », puis les tuiles.
-- **Relancer une personne** : dans l'onglet « Déjà réceptionnés », chaque commande a un bouton **🔔 Relancer**. Après confirmation, un mail « Rappel : votre commande vous attend » (lieu et nombre de colis) part au commandeur. Une relance par heure et par commande au maximum ; la tuile indique « Relancé N fois · dernière le … ». Pas de bouton si la personne n'a pas d'e-mail (colis non déclaré).
+- **Relancer une personne** : dans l'onglet « Déjà réceptionnés », chaque commande a un bouton **🔔 Relancer**. Après confirmation, un mail « Rappel : votre commande vous attend » (nombre de colis, lieu, remarque éventuelle, photo de la réception et nom de l'opérateur) part au commandeur. Une relance par heure et par commande au maximum ; la tuile indique « Relancé N fois · dernière le … ». Pas de bouton si la personne n'a pas d'e-mail (colis non déclaré).
 - Sur un écran étroit (moins de 900 px), la colonne de filtres passe au-dessus de la recherche, en pastilles sur plusieurs lignes.
 
 ## Réceptionner une ou plusieurs commandes (écran tactile)

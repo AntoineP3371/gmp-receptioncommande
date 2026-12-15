@@ -141,19 +141,45 @@ function sendRappel(r) {
   const lk = base ? logoKey(f) : "";
   const four = (lk ? '<img src="' + base + "/colis/logo?n=" + encodeURIComponent(lk) + '" alt="" height="30" style="height:30px;vertical-align:middle;margin-right:8px;border-radius:4px"> ' : "") + "<b>" + esc(f) + "</b>";
   const rappel = four + [r.getString("contenu"), r.getString("reference") ? "(" + r.getString("reference") + ")" : ""].filter((x) => x).map((x) => " — " + esc(x)).join("");
-  const html = '<div style="font-family:Segoe UI,Arial,sans-serif;max-width:520px;color:#3b3330">' +
-    '<div style="background:#169fdb;color:#fff;padding:14px 18px;border-radius:10px 10px 0 0;font-size:18px;font-weight:700">Rappel : votre commande vous attend</div>' +
-    '<div style="border:1px solid #d5e1e9;border-top:0;border-radius:0 0 10px 10px;padding:18px;line-height:1.7">' +
-    "<p>Bonjour " + esc(r.getString("prenom")) + ",</p>" +
-    "<p>Votre commande est arrivée le " + parisDate(r.getString("recu_le")) + " et n'a pas encore été récupérée :<br>" + rappel + "</p>" +
-    "<p>Colis reçus : <b>" + r.getInt("nb_recus") + "</b><br>À récupérer : <b>" + esc(r.getString("lieu")) + "</b></p>" +
-    '<p style="color:#6b7f8b;font-size:13px">Génie mécanique et productique — IUT de Bordeaux</p></div></div>';
-  $app.newMailClient().send(new MailerMessage({
-    from: { address: s.meta.senderAddress, name: "Réception colis GMP" },
-    to: [{ address: r.getString("email") }],
-    subject: "Rappel : votre commande vous attend" + (f ? " (" + f + ")" : ""),
-    html: html,
-  }));
+  const lignes = [];
+  if (r.getString("etat") === "incomplete") lignes.push("⚠️ <b>Commande incomplète</b> : il manque des éléments");
+  lignes.push("Colis reçus : <b>" + r.getInt("nb_recus") + "</b>");
+  if (r.getBool("abime")) lignes.push("⚠️ <b>Colis abîmé</b> à l'arrivée");
+  lignes.push("À récupérer : <b>" + esc(r.getString("lieu")) + "</b>");
+  if (r.getString("commentaire")) lignes.push("Remarque : " + esc(r.getString("commentaire")));
+  const op = r.getString("operateur");
+  let fsys, reader;
+  try {
+    const opts = {
+      from: { address: s.meta.senderAddress, name: "Réception colis GMP" },
+      to: [{ address: r.getString("email") }],
+      subject: "Rappel : votre commande vous attend" + (f ? " (" + f + ")" : ""),
+    };
+    const holderId = r.getString("photo_rec");
+    if (holderId) {
+      try {
+        const h = $app.findRecordById("colis", holderId);
+        if (h.getString("photo")) {
+          fsys = $app.newFilesystem();
+          reader = fsys.getReader(h.baseFilesPath() + "/" + h.getString("photo"));
+          opts.inlineAttachments = { "photo.jpg": reader };
+        }
+      } catch (e) { /* photo déjà purgée : le rappel part sans photo */ }
+    }
+    opts.html = '<div style="font-family:Segoe UI,Arial,sans-serif;max-width:520px;color:#3b3330">' +
+      '<div style="background:#169fdb;color:#fff;padding:14px 18px;border-radius:10px 10px 0 0;font-size:18px;font-weight:700">Rappel : votre commande vous attend</div>' +
+      '<div style="border:1px solid #d5e1e9;border-top:0;border-radius:0 0 10px 10px;padding:18px;line-height:1.7">' +
+      "<p>Bonjour " + esc(r.getString("prenom")) + ",</p>" +
+      "<p>Votre commande est arrivée le " + parisDate(r.getString("recu_le")) + " et n'a pas encore été récupérée :<br>" + rappel + "</p>" +
+      "<p>" + lignes.join("<br>") + "</p>" +
+      (opts.inlineAttachments ? '<p><img src="cid:photo.jpg" alt="Photo de la réception" style="max-width:100%;border-radius:8px;border:1px solid #d5e1e9"></p>' : "") +
+      '<p style="color:#6b7f8b;font-size:13px">Réceptionnée' + (op ? " par " + esc(op) : "") + " le " + parisDate(r.getString("recu_le")) +
+      "<br>Génie mécanique et productique — IUT de Bordeaux</p></div></div>";
+    $app.newMailClient().send(new MailerMessage(opts));
+  } finally {
+    if (reader) reader.close();
+    if (fsys) fsys.close();
+  }
 }
 
 // Envoie le mail d'une fiche et la marque comme traitée (en cas d'échec, l'erreur est conservée, pas de nouvel essai)
