@@ -325,3 +325,15 @@ b.nd { color: var(--orange); font-weight: 800; font-size: .8rem; }
 
 /* bouton « Relancer » des commandes déjà réceptionnées */
 .relance { margin-top: 8px; padding: 8px 14px; font-size: .95rem; min-height: 0; }
+
+/* Réception en affichage vertical : bandeau du haut sur UNE seule ligne (logo, titre, flèche, zoom) ; flèche seule sans le texte ; « 100 % » réduit, pas − et + */
+@media (orientation: portrait), (max-width: 900px) {
+  .recep .topbar { flex-wrap: nowrap; gap: 10px; padding-top: 6px; padding-bottom: 6px; }
+  .recep .topbar img { height: 40px; flex: none; }
+  .recep .topbar h1 { flex: 1 1 0; min-width: 0; font-size: 1.1rem; line-height: 1.15; }
+  .recep .topbar a.back { flex: none; min-width: 46px; height: 46px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: 0 10px; font-size: 1.4rem; }
+  .recep .topbar a.back .bl { display: none; }
+  .recep .topbar .zoomctl { flex: none; gap: 6px; }
+  .recep .topbar .zoomctl button { flex: none; }
+  .zoomctl button#zval { min-width: 52px; padding: 0 6px; font-size: .8rem; }
+}
