@@ -217,6 +217,22 @@ routerAdd("POST", "/colis/undo-lot", (e) => {
   return e.json(200, { ok: true });
 });
 
+// POST /colis/remind { id } : relance par mail le commandeur d'une commande déjà réceptionnée (une relance par heure et par commande au maximum)
+routerAdd("POST", "/colis/remind", (e) => {
+  const L = require(`${__hooks}/colis-lib.js`);
+  let rec;
+  try { rec = $app.findRecordById("colis", String((e.requestInfo().body || {}).id)); } catch (err) { return e.json(404, { message: "Introuvable." }); }
+  if (rec.getString("statut") !== "recu") return e.json(400, { message: "Cette commande n'est pas réceptionnée." });
+  if (!rec.getString("email")) return e.json(400, { message: "Pas d'adresse e-mail pour cette personne." });
+  const last = rec.getString("relance_le");
+  if (last && Date.now() - new Date(last).getTime() < 3600000) return e.json(429, { message: "Une relance vient déjà de partir (une par heure au maximum)." });
+  try { L.sendRappel(rec); } catch (err) { console.log("colis: relance impossible : " + err); return e.json(500, { message: "Envoi du mail impossible : " + err }); }
+  rec.set("relances", rec.getInt("relances") + 1);
+  rec.set("relance_le", new Date().toISOString());
+  $app.save(rec);
+  return e.json(200, { item: L.pub(rec) });
+});
+
 // POST /colis/mine { email } : le commandeur retrouve ses colis
 routerAdd("POST", "/colis/mine", (e) => {
   const L = require(`${__hooks}/colis-lib.js`);

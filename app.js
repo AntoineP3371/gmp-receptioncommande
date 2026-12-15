@@ -46,7 +46,7 @@
     return l;
   }
   const demoSave = (l) => lsSet(DEMO_KEY, l);
-  const pubOf = (r) => { const o = Object.assign({}, r); delete o.email; return o; };
+  const pubOf = (r) => { const o = Object.assign({}, r, { can_remind: !!r.email }); delete o.email; return o; };
 
   function demoMailText(r) {
     if (!r.email) return "Pas d'adresse e-mail : aucun mail envoyé (" + (r.nom || "destinataire") + ").";
@@ -120,6 +120,14 @@
       if (rows.every((r) => r.mail_envoye)) throw new Error("Les mails de ce lot sont déjà partis.");
       rows.forEach((r) => { r.photo = true; r.photo_data = dataUrl; r.mail_envoye = true; }); demoSave(l); return { sent: true, erreur: "" };
     },
+    async remind(b) {
+      const l = demoLoad(), r = l.find((x) => x.id === b.id);
+      if (!r || r.statut !== "recu") throw new Error("Cette commande n'est pas réceptionnée.");
+      if (!r.email) throw new Error("Pas d'adresse e-mail pour cette personne.");
+      if (r.relance_le && Date.now() - new Date(r.relance_le).getTime() < 3600000) throw new Error("Une relance vient déjà de partir (une par heure au maximum).");
+      r.relances = (r.relances || 0) + 1; r.relance_le = new Date().toISOString(); demoSave(l);
+      return { item: pubOf(r) };
+    },
     async config() { const c = lsGet("rc_demo_config", {}); return { fournisseurs: c.fournisseurs || window.FOURNISSEURS || [], operateurs: c.operateurs || [], lieux: c.lieux || [], styles: c.styles || {}, emojis: c.emojis || {} }; },
     async mine(b) { const e = String(b.email).toLowerCase(); return { items: demoLoad().filter((r) => r.email === e).map(pubOf) }; },
     async cancel(b) {
@@ -147,6 +155,7 @@
     walkin: (b) => call("/colis/walkin", b),
     walkinDiscard: (b) => call("/colis/walkin-discard", b),
     undoLot: (b) => call("/colis/undo-lot", b),
+    remind: (b) => call("/colis/remind", b),
     lot: (lot) => call("/colis/lot?lot=" + encodeURIComponent(lot)),
     sendNow: (lot) => call("/colis/send-now", { lot }),
     async photo(lot, blob) {
@@ -168,7 +177,7 @@
   document.addEventListener("DOMContentLoaded", themeBanner);
 
   // Numéro de version : à changer ICI à chaque nouvelle version, il s'affiche sous le titre de toutes les pages
-  const VERSION = "v0.20";
+  const VERSION = "v0.21";
   document.addEventListener("DOMContentLoaded", () => {
     const h = document.querySelector(".topbar h1");
     if (h) h.insertAdjacentHTML("beforeend", '<span class="ver">' + VERSION + "</span>");

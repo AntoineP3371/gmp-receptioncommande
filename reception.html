@@ -122,8 +122,12 @@
 
   // ---------- affichage : tuiles (bloc fournisseur + bloc nom) ou liste en lignes ----------
   let vue = lsGet("rc_vue", "tuiles");
-  const stateOf = (r) => { const bad = r.etat === "incomplete" || r.abime; return { bad, txt: (r.etat === "complete" ? "Complète" : "Incomplète") + " · " + r.nb_recus + " colis" + (r.abime ? " · abîmée" : "") }; };
+  const stateOf = (r) => { const bad = r.etat === "incomplete" || r.abime; return { bad, txt: (r.etat === "incomplete" ? "Incomplète · " : "") + r.nb_recus + " colis" + (r.abime ? " · abîmé" : "") }; };
   const photoTag = (r) => RC.photoUrl(r) ? `<img class="thumb" loading="lazy" alt="Photo de la réception" src="${esc(RC.photoUrl(r, true))}" data-full="${esc(RC.photoUrl(r))}">` : "";
+
+  // bouton « Relancer » d'une commande déjà réceptionnée (mail de rappel au commandeur)
+  const relBtn = (r) => !r.can_remind ? `<div class="note">Pas d'e-mail : relance impossible</div>` :
+    `<button class="btn relance" data-remind="${esc(r.id)}">🔔 Relancer</button>${r.relances ? `<div class="note">Relancé ${r.relances} fois · dernière le ${fmtDate(r.relance_le)}</div>` : ""}`;
 
   const fhead = (name) => { const st = RC.fStyle(name); return `<div class="t5-head" style="background:${st.bg};color:${st.fg}">${st.logo ? `<img class="flogo" alt="" src="${st.logo}">` : ""}<span>${esc(name)}</span></div>`; };
   const fpill = (name) => { const st = RC.fStyle(name); return `<span class="fpill" style="background:${st.bg};color:${st.fg}">${st.logo ? `<img class="flogo" alt="" src="${st.logo}">` : ""}${esc(name)}</span>`; };
@@ -141,10 +145,10 @@
         ${r.contenu ? `<div class="what">${esc(r.contenu)}</div>` : ""}
         <div class="state ${st.bad ? "warn" : "ok"}">${st.bad ? "⚠️" : "✅"} ${st.txt}</div>
         <div class="meta">${r.non_declare ? "<b class=\"nd\">non déclaré</b>" : ""}<span>📍 ${esc(r.lieu)}</span><span>${fmtDate(r.recu_le)}${r.operateur ? " · " + (RC.emojiOf(r.operateur) ? RC.emojiOf(r.operateur) + " " : "") + esc(r.operateur) : ""}</span></div>
-        ${photoTag(r)}</div></div>`;
+        ${photoTag(r)}${relBtn(r)}</div></div>`;
     }
     const on = sel.has(r.id);
-    return `<button class="tile t5 ${on ? "sel" : ""} ${isToday(r) ? "today" : ""} ${isLate(r) ? "late" : ""}" data-id="${esc(r.id)}">${multi ? `<span class="check">${on ? "✓" : ""}</span>` : ""}
+    return `<button class="tile t5${on ? "sel" : ""} ${isToday(r) ? "today" : ""} ${isLate(r) ? "late" : ""}" data-id="${esc(r.id)}">${multi ? `<span class="check">${on ? "✓" : ""}</span>` : ""}
       ${fhead(r.fournisseur)}
       <div class="t5-body"><div class="who">${esc(nomComplet(r))}</div>
       ${r.contenu ? `<div class="what">${esc(r.contenu)}</div>` : ""}
@@ -155,7 +159,7 @@
     if (r.statut === "recu") {
       const st = stateOf(r);
       return `<div class="lrow done"><span class="lf">${fpill(r.fournisseur)}</span><span class="ln">${esc(nomComplet(r))}</span><span class="lc">${esc(r.contenu)}</span>
-        <span class="state ${st.bad ? "warn" : "ok"}">${st.bad ? "⚠️" : "✅"} ${st.txt}</span><span class="lm">📍 ${esc(r.lieu)}<br>${fmtDate(r.recu_le)}</span>${photoTag(r) || "<span></span>"}</div>`;
+        <span class="state ${st.bad ? "warn" : "ok"}">${st.bad ? "⚠️" : "✅"} ${st.txt}</span><span class="lm">📍 ${esc(r.lieu)}<br>${fmtDate(r.recu_le)}</span>${photoTag(r) || "<span></span>"}<span>${relBtn(r)}</span></div>`;
     }
     const on = sel.has(r.id);
     return `<button class="lrow ${on ? "sel" : ""} ${isToday(r) ? "today" : ""} ${isLate(r) ? "late" : ""}" data-id="${esc(r.id)}"><span class="lf">${fpill(r.fournisseur)}</span><span class="ln">${esc(nomComplet(r))}</span><span class="lc">${esc(r.contenu)}${r.reference ? ` <small>(N° ${esc(r.reference)})</small>` : ""}</span>
@@ -164,7 +168,16 @@
 
   // ---------- événements de la liste ----------
   // photo d'une réception : touchée, elle s'affiche en grand
-  $("grid").addEventListener("click", (e) => {
+  $("grid").addEventListener("click", async (e) => {
+    const rb = e.target.closest("[data-remind]");
+    if (rb) {
+      const r = items.find((x) => x.id === rb.dataset.remind); if (!r) return;
+      if (!confirm("Envoyer un mail de rappel à " + nomComplet(r) + " ?\n(« Votre commande vous attend à : " + r.lieu + " »)")) return;
+      rb.disabled = true;
+      try { await api.remind({ id: r.id }); toast("Rappel envoyé à " + nomComplet(r) + ".", "ok"); await load(); }
+      catch (err) { toast(err.message, "err"); rb.disabled = false; }
+      return;
+    }
     const im = e.target.closest("img.thumb"); if (!im) return;
     $("lbimg").src = im.dataset.full; $("lb").hidden = false;
   });

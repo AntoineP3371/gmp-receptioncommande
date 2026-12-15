@@ -28,6 +28,7 @@ function pub(r) {
     etat: r.getString("etat"), nb_recus: r.getInt("nb_recus"), abime: r.getBool("abime"),
     lieu: r.getString("lieu"), commentaire: r.getString("commentaire"),
     photo_rec: r.getString("photo_rec"), photo_nom: photoNom(r), date_prevue: r.getString("date_prevue"), non_declare: r.getBool("non_declare"),
+    can_remind: !!r.getString("email"), relances: r.getInt("relances"), relance_le: r.getString("relance_le"),
   };
 }
 
@@ -132,6 +133,29 @@ function sendMail(r) {
   }
 }
 
+// Mail de relance : la commande est déjà réceptionnée, le commandeur ne l'a pas encore récupérée
+function sendRappel(r) {
+  const s = $app.settings();
+  const base = String(s.meta.appURL || "").replace(/\/+$/, "");
+  const f = r.getString("fournisseur");
+  const lk = base ? logoKey(f) : "";
+  const four = (lk ? '<img src="' + base + "/colis/logo?n=" + encodeURIComponent(lk) + '" alt="" height="30" style="height:30px;vertical-align:middle;margin-right:8px;border-radius:4px"> ' : "") + "<b>" + esc(f) + "</b>";
+  const rappel = four + [r.getString("contenu"), r.getString("reference") ? "(" + r.getString("reference") + ")" : ""].filter((x) => x).map((x) => " — " + esc(x)).join("");
+  const html = '<div style="font-family:Segoe UI,Arial,sans-serif;max-width:520px;color:#3b3330">' +
+    '<div style="background:#169fdb;color:#fff;padding:14px 18px;border-radius:10px 10px 0 0;font-size:18px;font-weight:700">Rappel : votre commande vous attend</div>' +
+    '<div style="border:1px solid #d5e1e9;border-top:0;border-radius:0 0 10px 10px;padding:18px;line-height:1.7">' +
+    "<p>Bonjour " + esc(r.getString("prenom")) + ",</p>" +
+    "<p>Votre commande est arrivée le " + parisDate(r.getString("recu_le")) + " et n'a pas encore été récupérée :<br>" + rappel + "</p>" +
+    "<p>Colis reçus : <b>" + r.getInt("nb_recus") + "</b><br>À récupérer : <b>" + esc(r.getString("lieu")) + "</b></p>" +
+    '<p style="color:#6b7f8b;font-size:13px">Génie mécanique et productique — IUT de Bordeaux</p></div></div>';
+  $app.newMailClient().send(new MailerMessage({
+    from: { address: s.meta.senderAddress, name: "Réception colis GMP" },
+    to: [{ address: r.getString("email") }],
+    subject: "Rappel : votre commande vous attend" + (f ? " (" + f + ")" : ""),
+    html: html,
+  }));
+}
+
 // Envoie le mail d'une fiche et la marque comme traitée (en cas d'échec, l'erreur est conservée, pas de nouvel essai)
 function dispatch(r) {
   // colis non déclaré dont le destinataire n'est pas dans la liste : pas d'adresse, donc pas de mail
@@ -155,4 +179,4 @@ function lotRecords(lot) {
   return $app.findRecordsByFilter("colis", "lot = {:l} && statut = 'recu'", "created", 50, 0, { l: lot });
 }
 
-module.exports = { JOURS_HISTORIQUE, JOURS_PURGE, JOURS_PHOTO, DELAI_PHOTO_MIN, clean, esc, validEmail, daysAgoIso, pub, sendMail, dispatch, lotRecords, readConfig, normKey, logoKey, b64decode, parisDate };
+module.exports = { JOURS_HISTORIQUE, JOURS_PURGE, JOURS_PHOTO, DELAI_PHOTO_MIN, clean, esc, validEmail, daysAgoIso, pub, sendMail, sendRappel, dispatch, lotRecords, readConfig, normKey, logoKey, b64decode, parisDate };
