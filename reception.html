@@ -340,6 +340,7 @@
   }
 
   // ---------- étape 2 : photo par QR code ----------
+  function photoRecue(txt) { const s = $("lotstate"); if (s) { s.className = "lotstate ok"; s.textContent = txt; } ["fnophoto", "fundo"].forEach((i) => { if ($(i)) $(i).hidden = true; }); }
   let pollTimer = null;
   function step2(lot) {
     camStop(); cam = { phase: "off", stream: null, blob: null, url: "", noCam: false, err: "" };
@@ -372,6 +373,7 @@
       if (!form || form.lot !== lot || $("ov").hidden) { clearInterval(pollTimer); return; }
       try {
         const st = await api.lot(lot);
+        if (st.photo && !st.sent) photoRecue("✅ Photo reçue, envoi des mails…");     // photo arrivée, mails en cours d'envoi
         if (st.sent) {
           clearInterval(pollTimer);
           $("lotstate").className = "lotstate ok";
@@ -455,7 +457,7 @@
     }
     if (id === "camok") {
       b.disabled = true; b.textContent = "Envoi…";
-      try { await api.photo(form.lot, cam.blob); toast("✅ Photo envoyée, mails partis.", "ok"); camStop(); $("cambox").innerHTML = '<div class="pmedia picon big">✅</div><div class="pact">Photo envoyée</div>'; }
+      try { await api.photo(form.lot, cam.blob); photoRecue("✅ Photo reçue, mails envoyés avec la photo."); toast("✅ Photo envoyée, mails partis.", "ok"); camStop(); $("cambox").innerHTML = '<div class="pmedia picon big">✅</div><div class="pact">Photo envoyée</div>'; }
       catch (e) { if (cam) { cam.err = e.message; camPaint(); } }
     }
   }

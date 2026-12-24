@@ -372,3 +372,27 @@ b.wait { color: var(--orange); }
 .camrow .btn { flex: 1; min-height: 72px; }
 .photofull { grid-column: 1 / -1; }
 @media (max-width: 600px) { .sheet.full .sbody.step2 { grid-template-columns: minmax(0, 1fr); } }
+
+/* logos des fournisseurs agrandis (filtres, tuiles, liste) */
+.side .chip.four { min-height: 86px; flex-wrap: wrap; padding: 10px 12px; }
+.chip.four .flogo { height: 56px; max-width: 150px; }
+.chip.four span { min-width: 0; overflow-wrap: anywhere; }
+.tile.t5:not(.done) .t5-head .flogo { height: 76px; max-width: 200px; }
+.tile.t5.done .t5-head .flogo { height: 58px; max-width: 165px; }
+.fpill .flogo { height: 40px; max-width: 120px; }
+@media (max-width: 900px) { .side .chip.four { min-height: 68px; } .chip.four .flogo { height: 44px; max-width: 120px; } }
+
+/* page « Réception enregistrée » : colonne « cet appareil » (droite) plus grande que la colonne « téléphone » */
+@media (min-width: 601px) { .sheet.full .sbody.step2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); } }
+.sheet.full .sbody.step2 .pmedia { height: 48vh; }
+.sheet.full .sbody.step2 { row-gap: 10px; }
+.photofull .lotstate { margin: 0; padding: 10px; }
+.photofull .note { margin: 6px 0 0; }
+.qrbox.pmedia img, .sheet.full .qrbox.pmedia img { width: min(100%, 39vh); }
+
+/* boutons photo (prendre, reprendre, envoyer) : grands, séparés de l'image et entre eux */
+.sheet.full .cambox.pbody { gap: 0; }
+.sheet.full .cambox .camcta { min-height: 100px; margin: 22px 0 6px; font-size: 1.5rem; }
+.sheet.full .cambox .camrow { gap: 28px; margin: 22px 0 6px; }
+.sheet.full .cambox .camrow .btn { min-height: 100px; font-size: 1.4rem; }
+.sheet.full .sbody.step2 .pmedia { height: 43vh; }

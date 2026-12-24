@@ -168,7 +168,7 @@ routerAdd("GET", "/colis/lot", (e) => {
   return e.json(200, {
     items: rows.map((r) => ({ prenom: r.getString("prenom"), nom: r.getString("nom"), fournisseur: r.getString("fournisseur") })),
     sent: rows.every((r) => r.getBool("mail_envoye")),
-    photo: rows.some((r) => !!r.getString("photo_rec")),
+    photo: rows.some((r) => !!r.getString("photo_rec") || !!r.getString("photo")),    // « photo » : visible dès son arrivée, avant la fin de l'envoi des mails
     erreur: rows.map((r) => r.getString("mail_erreur")).filter((x) => x)[0] || "",
   });
 });
