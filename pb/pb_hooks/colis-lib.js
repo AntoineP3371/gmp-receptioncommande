@@ -2,7 +2,7 @@
 const JOURS_HISTORIQUE = 7;   // les colis réceptionnés restent visibles ce nombre de jours côté opérateurs
 const JOURS_PURGE = 90;       // puis sont supprimés au bout de ce nombre de jours
 const JOURS_PHOTO = 30;       // les photos (fichiers) sont supprimées au bout de ce nombre de jours, la fiche reste
-const DELAI_PHOTO_MIN = 10;   // sans photo après ce délai (minutes), le mail part quand même
+const DELAI_PHOTO_MIN = 5;   // sans photo après ce délai (minutes), le mail part quand même
 
 function clean(s, max) { return String(s == null ? "" : s).replace(/[\u0000-\u001f]+/g, " ").trim().slice(0, max); }
 function esc(s) {
@@ -182,6 +182,11 @@ function sendRappel(r) {
   }
 }
 
+// Retire la photo (brouillon) d'un lot dont les mails ne sont pas partis
+function dropPhoto(rows) {
+  rows.forEach((r) => { r.set("photo_rec", ""); r.set("photo_nom", ""); r.set("photo", ""); $app.save(r); });
+}
+
 // Envoie le mail d'une fiche et la marque comme traitée (en cas d'échec, l'erreur est conservée, pas de nouvel essai)
 function dispatch(r) {
   // colis non déclaré dont le destinataire n'est pas dans la liste : pas d'adresse, donc pas de mail
@@ -205,4 +210,4 @@ function lotRecords(lot) {
   return $app.findRecordsByFilter("colis", "lot = {:l} && statut = 'recu'", "created", 50, 0, { l: lot });
 }
 
-module.exports = { JOURS_HISTORIQUE, JOURS_PURGE, JOURS_PHOTO, DELAI_PHOTO_MIN, clean, esc, validEmail, daysAgoIso, pub, sendMail, sendRappel, dispatch, lotRecords, readConfig, normKey, logoKey, b64decode, parisDate };
+module.exports = { JOURS_HISTORIQUE, JOURS_PURGE, JOURS_PHOTO, DELAI_PHOTO_MIN, clean, esc, validEmail, daysAgoIso, pub, sendMail, sendRappel, dispatch, dropPhoto, lotRecords, readConfig, normKey, logoKey, b64decode, parisDate };

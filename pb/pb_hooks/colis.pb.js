@@ -165,7 +165,9 @@ routerAdd("GET", "/colis/lot", (e) => {
   const L = require(`${__hooks}/colis-lib.js`);
   const rows = L.lotRecords(L.clean(e.request.url.query().get("lot"), 60));
   if (!rows.length) return e.json(404, { message: "Lot introuvable." });
+  const porte = rows.filter((r) => r.getString("photo_rec"))[0];    // photo enregistrée (pas forcément envoyée)
   return e.json(200, {
+    photo_rec: porte ? porte.getString("photo_rec") : "", photo_nom: porte ? porte.getString("photo_nom") : "",
     items: rows.map((r) => ({ prenom: r.getString("prenom"), nom: r.getString("nom"), fournisseur: r.getString("fournisseur") })),
     sent: rows.every((r) => r.getBool("mail_envoye")),
     photo: rows.some((r) => !!r.getString("photo_rec") || !!r.getString("photo")),    // « photo » : visible dès son arrivée, avant la fin de l'envoi des mails
@@ -173,17 +175,20 @@ routerAdd("GET", "/colis/lot", (e) => {
   });
 });
 
-// POST /colis/send-now { lot } : envoie les mails sans photo
+// POST /colis/send-now { lot, sans_photo } : envoie les mails (avec la photo enregistrée, sauf si sans_photo)
 routerAdd("POST", "/colis/send-now", (e) => {
   const L = require(`${__hooks}/colis-lib.js`);
-  const rows = L.lotRecords(L.clean((e.requestInfo().body || {}).lot, 60));
+  const b = e.requestInfo().body || {};
+  const rows = L.lotRecords(L.clean(b.lot, 60));
   if (!rows.length) return e.json(404, { message: "Lot introuvable." });
+  if (b.sans_photo && !rows.some((r) => r.getBool("mail_envoye"))) L.dropPhoto(rows);
   let erreur = "";
   rows.forEach((r) => { if (!r.getBool("mail_envoye")) erreur = L.dispatch(r) || erreur; });
   return e.json(200, { sent: true, erreur: erreur });
 });
 
-// POST /colis/photo (multipart : lot + photo) : enregistre la photo et envoie les mails du lot avec la photo
+// POST /colis/photo (multipart : lot + photo + envoyer) : la dernière photo reçue remplace la précédente ;
+// envoyer=0 : elle est seulement enregistrée (les mails partent avec /colis/send-now)
 routerAdd("POST", "/colis/photo", (e) => {
   const L = require(`${__hooks}/colis-lib.js`);
   const rows = L.lotRecords(L.clean(e.request.formValue("lot"), 60));
@@ -194,10 +199,23 @@ routerAdd("POST", "/colis/photo", (e) => {
   const holder = rows[0];
   holder.set("photo", files[0]);
   $app.save(holder);
-  rows.forEach((r) => { r.set("photo_rec", holder.id); r.set("photo_nom", holder.getString("photo")); });
+  const nom = holder.getString("photo");
+  rows.forEach((r) => { r.set("photo_rec", holder.id); r.set("photo_nom", nom); $app.save(r); });
+  const envoyer = e.request.formValue("envoyer") !== "0";
   let erreur = "";
-  rows.forEach((r) => { if (!r.getBool("mail_envoye")) erreur = L.dispatch(r) || erreur; });
-  return e.json(200, { sent: true, erreur: erreur });
+  if (envoyer) rows.forEach((r) => { if (!r.getBool("mail_envoye")) erreur = L.dispatch(r) || erreur; });
+  return e.json(200, { sent: envoyer, erreur: erreur, photo_rec: holder.id, photo_nom: nom });
+});
+
+// POST /colis/photo-discard { lot, nom } : « Annuler » sur le téléphone, retire sa photo si c'est toujours la dernière
+routerAdd("POST", "/colis/photo-discard", (e) => {
+  const L = require(`${__hooks}/colis-lib.js`);
+  const b = e.requestInfo().body || {};
+  const rows = L.lotRecords(L.clean(b.lot, 60));
+  if (!rows.length) return e.json(404, { message: "Lot introuvable." });
+  if (rows.some((r) => r.getBool("mail_envoye"))) return e.json(409, { message: "Les mails de ce lot sont déjà partis." });
+  if (rows.some((r) => r.getString("photo_nom") === String(b.nom || ""))) L.dropPhoto(rows);
+  return e.json(200, { ok: true });
 });
 
 // POST /colis/undo-lot { lot } : l'opérateur annule la réception qu'il vient de saisir, TANT QUE les mails ne sont pas partis.
@@ -211,7 +229,7 @@ routerAdd("POST", "/colis/undo-lot", (e) => {
     if (r.getBool("non_declare")) { $app.delete(r); return; }
     r.set("statut", "attendu"); r.set("recu_le", ""); r.set("etat", ""); r.set("nb_recus", 0); r.set("abime", false);
     r.set("lieu", ""); r.set("commentaire", ""); r.set("operateur", ""); r.set("lot", "");
-    r.set("mail_envoye", false); r.set("mail_erreur", ""); r.set("photo_rec", ""); r.set("photo_nom", "");
+    r.set("mail_envoye", false); r.set("mail_erreur", ""); r.set("photo_rec", ""); r.set("photo_nom", ""); r.set("photo", "");
     $app.save(r);
   });
   return e.json(200, { ok: true });
@@ -267,7 +285,7 @@ routerAdd("POST", "/colis/cancel", (e) => {
   return e.json(200, { ok: true });
 });
 
-// Toutes les minutes : les mails restés sans photo depuis plus de 10 minutes partent sans photo
+// Toutes les minutes : les mails restés non envoyés depuis plus de 5 minutes partent (avec la photo s'il y en a une)
 cronAdd("colis_mails_en_attente", "* * * * *", () => {
   const L = require(`${__hooks}/colis-lib.js`);
   const rows = $app.findRecordsByFilter("colis", "statut = 'recu' && mail_envoye != true && recu_le < {:d}", "recu_le", 50, 0, { d: new Date(Date.now() - L.DELAI_PHOTO_MIN * 60000).toISOString() });

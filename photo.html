@@ -30,7 +30,7 @@
   const { api, esc } = RC;
   const $ = (id) => document.getElementById(id);
   const lot = new URLSearchParams(location.search).get("lot") || "";
-  let info = null, blob = null, url = "";
+  let info = null, blob = null, url = "", nom = "";
 
   const view = (html) => { $("ph").innerHTML = html; };
   const who = () => `<div class="who">${info.items.map((i) => `<b>${esc((i.nom || "").toUpperCase())} ${esc(i.prenom)}</b> <span class="note">· ${esc(i.fournisseur)}</span>`).join("<br>")}</div>`;
@@ -43,26 +43,43 @@
     $("take").onclick = () => $("cam").click();
   }
 
+  const parti = (erreur) => view(`<div class="msg ok">✅ Photo envoyée !</div><p>${erreur ? "⚠️ La photo est enregistrée mais le mail n'a pas pu partir : prévenez le responsable." : "Le mail est parti avec la dernière photo prise. Vous pouvez fermer cette page."}</p>`);
+
+  // la photo est d'abord enregistrée (elle s'affiche sur la tablette) ; l'envoi se fait ensuite d'ici ou de la tablette
+  async function upload() {
+    const st = $("st"), ok = $("ok");
+    ok.disabled = true; st.className = "note"; st.textContent = "Envoi de la photo à la tablette…";
+    try {
+      const res = await api.photo(lot, blob, false);
+      if (res.sent) { parti(res.erreur); return; }
+      nom = res.photo_nom || ""; ok.disabled = false; st.textContent = "✅ Photo affichée sur la tablette. Vous pouvez l'envoyer d'ici ou depuis la tablette.";
+    } catch (e) { ok.disabled = false; st.className = "err"; st.textContent = e.message; nom = ""; }
+  }
+
   function preview() {
     view(`<img class="prev" src="${url}" alt="Aperçu de la photo">
+      <div id="st" class="note"></div>
       <button class="btn big" id="ok">✅ Valider et envoyer</button>
-      <div class="row"><button class="btn ghost" id="again">🔄 Reprendre</button><button class="btn red" id="cancel">✖ Annuler</button></div>
-      <div id="err" class="err"></div>`);
+      <div class="row"><button class="btn ghost" id="again">🔄 Reprendre</button><button class="btn red" id="cancel">✖ Annuler</button></div>`);
     $("again").onclick = () => $("cam").click();
-    $("cancel").onclick = () => {
-      if (!confirm("Annuler l'opération ? Aucune photo ne sera envoyée.")) return;
+    $("cancel").onclick = async () => {
+      if (!confirm("Annuler l'opération ? Cette photo ne sera pas envoyée.")) return;
+      if (nom) { try { await api.photoDiscard(lot, nom); } catch (e) { /* mails déjà partis */ } }
+      nom = "";
       if (url) URL.revokeObjectURL(url);
-      view(`<div class="msg">Opération annulée.</div><p class="note">La réception reste enregistrée. L'opérateur peut envoyer le mail sans photo depuis le PC (sinon il part automatiquement au bout de quelques minutes).</p>
+      view(`<div class="msg">Opération annulée.</div><p class="note">La réception reste enregistrée. L'opérateur peut envoyer le mail sans photo depuis la tablette (sinon il part automatiquement au bout de quelques minutes).</p>
         <button class="btn ghost" id="restart">Recommencer</button>`);
       $("restart").onclick = home;
     };
     $("ok").onclick = async () => {
       const b = $("ok"); b.disabled = true; b.textContent = "Envoi en cours…";
       try {
-        const res = await api.photo(lot, blob);
-        view(`<div class="msg ok">✅ Photo envoyée !</div><p>${res.erreur ? "⚠️ La photo est enregistrée mais le mail n'a pas pu partir : prévenez le responsable." : "Le mail est parti avec la photo. Vous pouvez fermer cette page."}</p>`);
-      } catch (e) { b.disabled = false; b.textContent = "✅ Valider et envoyer"; $("err").textContent = e.message; }
+        if (!nom) { const up = await api.photo(lot, blob, false); if (up.sent) { parti(up.erreur); return; } nom = up.photo_nom || ""; }
+        const res = await api.sendNow(lot);
+        parti(res.erreur);
+      } catch (e) { b.disabled = false; b.textContent = "✅ Valider et envoyer"; $("st").className = "err"; $("st").textContent = e.message; }
     };
+    upload();
   }
 
   // Réduit la photo (max 1280 px, JPEG qualité 70 % ≈ 150-250 Ko) : envoi rapide et peu de place sur la base

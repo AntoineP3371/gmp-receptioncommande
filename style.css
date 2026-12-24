@@ -396,3 +396,8 @@ b.wait { color: var(--orange); }
 .sheet.full .cambox .camrow { gap: 28px; margin: 22px 0 6px; }
 .sheet.full .cambox .camrow .btn { min-height: 100px; font-size: 1.4rem; }
 .sheet.full .sbody.step2 .pmedia { height: 43vh; }
+
+/* boutons de la ligne du bas plus hauts */
+.sheet.full .actions .btn { min-height: 100px; font-size: 1.4rem; }
+.selbar .btn { min-height: 84px; font-size: 1.25rem; }
+.sheet.full .sbody.step2 .pmedia { height: 37vh; }

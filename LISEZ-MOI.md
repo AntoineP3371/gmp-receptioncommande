@@ -32,7 +32,7 @@ Rappel du principe :
 2. Il le scanne avec un téléphone → `photo.html` s'ouvre : **Prendre la photo**, puis **Valider et envoyer**, **Reprendre** ou **Annuler**.
 3. À la validation, le mail part à chaque commandeur du lot **avec la photo** ; le PC affiche « ✅ Photo reçue, mails envoyés ».
 
-Les mails ne partent donc qu'à cette étape. Si personne ne prend de photo : bouton **« Envoyer sans photo »** sur le PC, sinon envoi automatique sans photo **10 minutes** après la validation (constante `DELAI_PHOTO_MIN` dans `pb/pb_hooks/colis-lib.js`). Une même photo sert à toutes les commandes validées ensemble. Le téléphone doit pouvoir joindre l'adresse de l'appli et celle de PocketBase (wifi ou 4G, tout est en HTTPS public).
+Les mails ne partent donc qu'à cette étape. Si personne ne prend de photo : bouton **« Envoyer sans photo »** sur le PC, sinon envoi automatique sans photo **5 minutes** après la validation (constante `DELAI_PHOTO_MIN` dans `pb/pb_hooks/colis-lib.js`). Une même photo sert à toutes les commandes validées ensemble. Le téléphone doit pouvoir joindre l'adresse de l'appli et celle de PocketBase (wifi ou 4G, tout est en HTTPS public).
 
 ## Essayer tout de suite (mode démo)
 
@@ -91,6 +91,7 @@ Bouton ✏️ sur chaque ligne « Attendue » : prénom, nom, **adresse e-mail**
 - **À droite** : la recherche, les boutons (Effacer, ＋ Colis non déclaré, ☰ Liste, ⌨), les onglets « À réceptionner » / « Déjà réceptionnés », puis les tuiles.
 - **Ordre des commandes** : à réceptionner, d'abord celles attendues aujourd'hui, puis en retard, puis les autres par nom ; réceptionnées, les plus anciennes en premier, avec « en attente depuis N j ».
 - **Validation rapide** : le dernier lieu de dépôt utilisé est déjà sélectionné (à vérifier avant de valider) ; le commentaire s'ouvre avec « ＋ Ajouter un commentaire » ; après validation, l'image de la caméra de l'écran (s'il y en a une) s'affiche à côté du QR code, avec « 📸 Prendre la photo » ; le QR code et les boutons restent visibles.
+- **Photo** : prise sur la tablette ou avec le téléphone (QR code), elle s'affiche sur la tablette sous « ✅ Photo prise » ; la dernière photo prise remplace la précédente. « 🔄 Reprendre » pour recommencer, « 📧 Envoyer avec photo » pour envoyer (possible aussi depuis le téléphone). Sans action, le mail part au bout de 5 minutes avec la photo enregistrée. Une fois les mails partis, la tablette revient seule à la page de réception après 5 secondes (ou tout de suite avec « ← Retour à la réception »).
 - **✔️ Récupéré** : quand le colis a été remis, la commande sort de la liste (bouton « Annuler » pendant 8 secondes) et ne peut plus être relancée. L'admin l'affiche « Récupérée » (et sa date dans l'export Excel).
 - **Retour automatique** : après 1 minute sans toucher l'écran, la recherche, les filtres et la sélection s'effacent.
 - **Relancer une personne** : dans l'onglet « Déjà réceptionnés », chaque commande a un bouton **🔔 Relancer**. Après confirmation, un mail « Rappel : votre commande vous attend » (nombre de colis, lieu, remarque éventuelle, photo de la réception et nom de l'opérateur) part au commandeur. Une relance par heure et par commande au maximum ; la tuile indique « Relancé N fois · dernière le … ». Pas de bouton si la personne n'a pas d'e-mail (colis non déclaré).

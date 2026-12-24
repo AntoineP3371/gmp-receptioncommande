@@ -108,17 +108,23 @@
       const rows = demoLoad().filter((r) => r.lot === lot);
       if (!rows.length) throw new Error("Lot introuvable.");
       const sent = rows.every((r) => r.mail_envoye);
-      return { items: rows.map((r) => ({ prenom: r.prenom, nom: r.nom, fournisseur: r.fournisseur })), sent, photo: rows.some((r) => r.photo), erreur: "", demoMails: sent ? rows.map(demoMailText) : [] };
+      const porte = rows.find((r) => r.photo_nom) || {};
+      return { photo_rec: porte.photo_rec || "", photo_nom: porte.photo_nom || "", photo_data: porte.photo_data || "", items: rows.map((r) => ({ prenom: r.prenom, nom: r.nom, fournisseur: r.fournisseur })), sent, photo: rows.some((r) => r.photo), erreur: "", demoMails: sent ? rows.map(demoMailText) : [] };
     },
-    async sendNow(lot) {
-      const l = demoLoad(); l.filter((r) => r.lot === lot).forEach((r) => { r.mail_envoye = true; }); demoSave(l); return { sent: true, erreur: "" };
+    async sendNow(lot, sansPhoto) {
+      const l = demoLoad(); l.filter((r) => r.lot === lot).forEach((r) => { if (sansPhoto && !r.mail_envoye) { r.photo = false; r.photo_data = ""; r.photo_nom = ""; r.photo_rec = ""; } r.mail_envoye = true; }); demoSave(l); return { sent: true, erreur: "" };
     },
-    async photo(lot, blob) {
+    async photo(lot, blob, envoyer) {
       const dataUrl = await new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.readAsDataURL(blob); });
       const l = demoLoad(), rows = l.filter((r) => r.lot === lot);
       if (!rows.length) throw new Error("Lot introuvable.");
       if (rows.every((r) => r.mail_envoye)) throw new Error("Les mails de ce lot sont déjà partis.");
-      rows.forEach((r) => { r.photo = true; r.photo_data = dataUrl; r.mail_envoye = true; }); demoSave(l); return { sent: true, erreur: "" };
+      const nom = "demo" + Date.now() + ".jpg";
+      rows.forEach((r) => { r.photo = true; r.photo_data = dataUrl; r.photo_nom = nom; r.photo_rec = rows[0].id; if (envoyer !== false) r.mail_envoye = true; });
+      demoSave(l); return { sent: envoyer !== false, erreur: "", photo_rec: rows[0].id, photo_nom: nom };
+    },
+    async photoDiscard(lot, nom) {
+      const l = demoLoad(); l.filter((r) => r.lot === lot && !r.mail_envoye && r.photo_nom === nom).forEach((r) => { r.photo = false; r.photo_data = ""; r.photo_nom = ""; r.photo_rec = ""; }); demoSave(l); return { ok: true };
     },
     async remind(b) {
       const l = demoLoad(), r = l.find((x) => x.id === b.id);
@@ -165,9 +171,10 @@
     remind: (b) => call("/colis/remind", b),
     recupere: (b) => call("/colis/recupere", b),
     lot: (lot) => call("/colis/lot?lot=" + encodeURIComponent(lot)),
-    sendNow: (lot) => call("/colis/send-now", { lot }),
-    async photo(lot, blob) {
-      const fd = new FormData(); fd.append("lot", lot); fd.append("photo", blob, "photo.jpg");
+    sendNow: (lot, sansPhoto) => call("/colis/send-now", { lot, sans_photo: !!sansPhoto }),
+    photoDiscard: (lot, nom) => call("/colis/photo-discard", { lot, nom }),
+    async photo(lot, blob, envoyer) {
+      const fd = new FormData(); fd.append("lot", lot); fd.append("envoyer", envoyer === false ? "0" : "1"); fd.append("photo", blob, "photo.jpg");
       const r = await fetch(PB + "/colis/photo", { method: "POST", body: fd });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.message || "Erreur " + r.status);
@@ -185,7 +192,7 @@
   document.addEventListener("DOMContentLoaded", themeBanner);
 
   // Numéro de version : à changer ICI à chaque nouvelle version, il s'affiche sous le titre de toutes les pages
-  const VERSION = "v0.27";
+  const VERSION = "v0.28";
   document.addEventListener("DOMContentLoaded", () => {
     const h = document.querySelector(".topbar h1");
     if (h) h.insertAdjacentHTML("beforeend", '<span class="ver">' + VERSION + "</span>");
