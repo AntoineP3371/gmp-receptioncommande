@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Administration – Réception colis GMP</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📦</text></svg>">
-<link rel="stylesheet" href="style.css?v=0.33">
+<link rel="stylesheet" href="style.css?v=0.34">
 <style>
   body { font-size: 16px; }
   .wrap.wide { max-width: 1500px; }
@@ -104,8 +104,8 @@
 <input type="file" id="flogofile" accept="image/*" hidden>
 <div class="overlay" id="ed" hidden><div class="sheet modal" id="edsheet"></div></div>
 
-<script src="config.js?v=0.33"></script>
-<script src="app.js?v=0.33"></script>
+<script src="config.js?v=0.34"></script>
+<script src="app.js?v=0.34"></script>
 <script src="xlsx.full.min.js"></script>
 <script>
 (function () {
@@ -323,8 +323,8 @@
     }).join("") || `<span class="note">${LISTS.f.empty}</span>`;
   }
   function drawL() {
-    $("lchips").innerHTML = lieux.map((l, i) => `<div class="frow"><span class="fprev opill">${esc(l)}</span>
-      <span class="factions"><button class="btn ghost small" data-lre="${i}" title="Renommer ce lieu">✏️ Renommer</button></span>
+    $("lchips").innerHTML = lieux.map((l, i) => `<div class="frow orow"><button class="emobtn" data-le="${i}" title="Choisir une icône">${esc(emojis[RC.lieuKey(l)] || RC.guessLieu(l))}</button><span class="fprev opill">${esc(l)}</span>
+      <span class="factions"><button class="btn ghost small" data-lre="${i}" title="Renommer ce lieu">✏️ Renommer</button>${emojis[RC.lieuKey(l)] ? `<button class="btn ghost small" data-lex="${i}">Icône automatique</button>` : ""}</span>
       <button class="fx" title="Retirer ce lieu" data-rm="${i}">×</button></div>`).join("") || `<span class="note">${LISTS.l.empty}</span>`;
   }
   async function renameL(i) {
@@ -338,6 +338,8 @@
     const msg = dup >= 0 ? "« " + lieux[dup] + " » existe déjà." + NL + "Fusionner « " + old + " » avec « " + lieux[dup] + " » ?" : "Renommer « " + old + " » en « " + nv + " » ?";
     if (!confirm(msg + NL + NL + concerned.length + " réception(s) existante(s) seront aussi mises à jour.")) return;
     if (dup >= 0) lieux.splice(i, 1); else lieux[i] = nv;
+    const ico = emojis[RC.lieuKey(old)];    // l'icône choisie suit le nouveau nom
+    if (ico) { if (dup < 0) emojis[RC.lieuKey(nv)] = ico; delete emojis[RC.lieuKey(old)]; }
     try {
       await saveConfig();
       for (const r of concerned) await patchRec(r.id, { lieu: target });
@@ -349,6 +351,8 @@
     const b = e.target.closest("button"); if (!b) return;
     const d = b.dataset;
     if (d.lre !== undefined) { renameL(+d.lre); return; }
+    if (d.le !== undefined) { pickLieu(+d.le); return; }
+    if (d.lex !== undefined) { delete emojis[RC.lieuKey(lieux[+d.lex])]; drawL(); return; }
     if (d.rm !== undefined) { lieux.splice(+d.rm, 1); drawL(); }
   };
 
@@ -371,7 +375,7 @@
     $(L.input).value = ""; drawList(k); $(L.input).focus();
   }
   // ne garde que les styles des fournisseurs encore dans la liste
-  function cleanEmojis() { const out = {}; operateurs.forEach((o) => { if (emojis[o]) out[o] = emojis[o]; }); return out; }
+  function cleanEmojis() { const out = {}; operateurs.forEach((o) => { if (emojis[o]) out[o] = emojis[o]; }); lieux.forEach((l) => { const k = RC.lieuKey(l); if (emojis[k]) out[k] = emojis[k]; }); return out; }
   function cleanStyles() { const out = {}; fournisseurs.forEach((f) => { if (styles[f] && (styles[f].c || styles[f].l)) out[f] = styles[f]; }); return out; }
   async function saveConfig() {
     if (demo) RC.demoAdmin.setConfig({ fournisseurs, operateurs, lieux, styles: cleanStyles(), emojis: cleanEmojis() });
@@ -430,14 +434,16 @@
       drawO(); load();
     } catch (e) { toast(e.message, "err"); drawO(); }
   }
-  function pickEmoji(i) {
-    const name = operateurs[i];
-    $("edsheet").innerHTML = '<h2>Émoticone de ' + esc(name) + '</h2><p class="note" style="margin-top:0">Choisissez dans la liste, ou collez le vôtre (sous Windows : touches Windows + point).</p>' +
-      '<div class="emogrid">' + EMOJIS.map((e) => '<button type="button" class="emopick" data-e="' + esc(e) + '">' + e + '</button>').join("") + '</div>' +
+  const EMOJIS_LIEUX = ["🗂️", "📇", "🛎️", "🚪", "🛠️", "🔧", "⚙️", "☕", "🛋️", "🔒", "🔐", "🗝️", "🎓", "🏫", "📚", "💼", "🖥️", "🪑", "📦", "🗄️", "🔬", "🧪", "💻", "📮", "📬", "🗃️", "🧑‍🏫", "📍"];
+  function pickEmoji(i) { const n = operateurs[i]; pickIcon(n, "Émoticone de " + n, EMOJIS, () => { drawO(); toast("Émoticone modifié : pensez à enregistrer la liste."); }); }
+  function pickLieu(i) { const l = lieux[i]; pickIcon(RC.lieuKey(l), "Icône de « " + l + " »", EMOJIS_LIEUX, () => { drawL(); toast("Icône modifiée : pensez à enregistrer la liste."); }); }
+  function pickIcon(name, titre, choix, fini) {
+    $("edsheet").innerHTML = '<h2>' + esc(titre) + '</h2><p class="note" style="margin-top:0">Choisissez dans la liste, ou collez le vôtre (sous Windows : touches Windows + point).</p>' +
+      '<div class="emogrid">' + choix.map((e) => '<button type="button" class="emopick" data-e="' + esc(e) + '">' + e + '</button>').join("") + '</div>' +
       '<div class="addrow" style="margin-top:12px"><input id="emocustom" placeholder="Autre émoticone…" maxlength="12"><button class="btn" id="emook">OK</button></div>' +
       '<div class="actions"><button class="btn ghost" id="emocancel">Fermer</button></div>';
     $("ed").hidden = false;
-    const done = (e) => { if (e) emojis[name] = e; else delete emojis[name]; $("ed").hidden = true; drawO(); toast("Émoticone modifié : pensez à enregistrer la liste."); };
+    const done = (e) => { if (e) emojis[name] = e; else delete emojis[name]; $("ed").hidden = true; fini(); };
     $("edsheet").querySelectorAll(".emopick").forEach((b) => { b.onclick = () => done(b.dataset.e); });
     $("emook").onclick = () => { const v = $("emocustom").value.trim(); if (v) done(v); };
     $("emocancel").onclick = () => { $("ed").hidden = true; };

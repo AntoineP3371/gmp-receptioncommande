@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Réception colis – opérateurs GMP</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📦</text></svg>">
-<link rel="stylesheet" href="style.css?v=0.33">
+<link rel="stylesheet" href="style.css?v=0.34">
 </head>
 <body>
 <div class="topbar"><img src="logo.webp" alt="GMP – IUT de Bordeaux"><h1>Je réceptionne un colis</h1>
@@ -50,9 +50,9 @@
 <div class="lightbox" id="lb" hidden><img id="lbimg" alt="Photo de la réception"><span>Toucher pour fermer</span></div>
 <div class="overlay" id="ov" hidden><div class="sheet" id="sheet"></div></div>
 
-<script src="config.js?v=0.33"></script>
+<script src="config.js?v=0.34"></script>
 <script src="qrcode.js"></script>
-<script src="app.js?v=0.33"></script>
+<script src="app.js?v=0.34"></script>
 <script src="clavier.js"></script>
 <script>
 (function () {
@@ -155,7 +155,7 @@
         <div class="t5-body"><div class="who">${esc(nomComplet(r))}</div>
         ${r.contenu ? `<div class="what">${esc(r.contenu)}</div>` : ""}
         <div class="state ${st.bad ? "warn" : "ok"}">${st.bad ? "⚠️" : "✅"} ${st.txt}</div>
-        <div class="meta">${r.non_declare ? "<b class=\"nd\">non déclaré</b>" : ""}<span>📍 ${esc(r.lieu)}</span><b class="wait">${waiting(r)}</b><span>${fmtDate(r.recu_le)}${r.operateur ? " · " + (RC.emojiOf(r.operateur) ? RC.emojiOf(r.operateur) + " " : "") + esc(r.operateur) : ""}</span></div>
+        <div class="meta">${r.non_declare ? "<b class=\"nd\">non déclaré</b>" : ""}<span>${RC.lieuIcon(r.lieu)} ${esc(r.lieu)}</span><b class="wait">${waiting(r)}</b><span>${fmtDate(r.recu_le)}${r.operateur ? " · " + (RC.emojiOf(r.operateur) ? RC.emojiOf(r.operateur) + " " : "") + esc(r.operateur) : ""}</span></div>
         ${photoTag(r)}${doneBtns(r)}</div></div>`;
     }
     const on = sel.has(r.id);
@@ -171,7 +171,7 @@
     if (r.statut === "recu") {
       const st = stateOf(r);
       return `<div class="lrow done"><span class="lf">${fpill(r.fournisseur)}</span><span class="ln">${esc(nomComplet(r))}</span><span class="lc">${esc(r.contenu)}</span>
-        <span class="state ${st.bad ? "warn" : "ok"}">${st.bad ? "⚠️" : "✅"} ${st.txt}</span><span class="lm">📍 ${esc(r.lieu)}<br>${fmtDate(r.recu_le)}<br><b class="wait">${waiting(r)}</b></span>${photoTag(r) || "<span></span>"}<span>${doneBtns(r)}</span></div>`;
+        <span class="state ${st.bad ? "warn" : "ok"}">${st.bad ? "⚠️" : "✅"} ${st.txt}</span><span class="lm">${RC.lieuIcon(r.lieu)} ${esc(r.lieu)}<br>${fmtDate(r.recu_le)}<br><b class="wait">${waiting(r)}</b></span>${photoTag(r) || "<span></span>"}<span>${doneBtns(r)}</span></div>`;
     }
     const on = sel.has(r.id);
     return `<button class="lrow ${on ? "sel" : ""} ${isToday(r) ? "today" : ""} ${isLate(r) ? "late" : ""}" data-id="${esc(r.id)}"><span class="lf">${fpill(r.fournisseur)}</span><span class="ln">${esc(nomComplet(r))}</span><span class="lc">${esc(r.contenu)}${r.reference ? ` <small>(N° ${esc(r.reference)})</small>` : ""}</span>
@@ -265,7 +265,7 @@
         </div>
         <div class="scol">
           <h3 style="margin-top:0">Mis à disposition à…</h3>
-          <div class="choices big">${lieux.map((l) => `<button class="choice ${f.lieu === l ? "on" : ""}" data-lieu="${esc(l)}">📍 ${esc(l)}</button>`).join("")}</div>
+          <div class="choices big">${lieux.map((l) => `<button class="choice ${f.lieu === l ? "on" : ""}" data-lieu="${esc(l)}">${esc(RC.lieuIcon(l))} ${esc(l)}</button>`).join("")}</div>
           <h3>Opérateur <span class="note" style="text-transform:none">(facultatif)</span></h3>
           ${operateurs.length ? `<div class="choices big" id="opbtns">${operateurs.map((o) => `<button class="choice ${f.operateur === o ? "on" : ""}" data-op="${esc(o)}">${RC.emojiOf(o) || "👤"} ${esc(o)}</button>`).join("")}</div>` : ""}
           <input type="text" id="op" placeholder="${operateurs.length ? "Autre nom (saisie libre)" : "Nom de l'opérateur"}" value="${esc(txt)}" style="margin-top:10px">

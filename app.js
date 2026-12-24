@@ -192,7 +192,7 @@
   document.addEventListener("DOMContentLoaded", themeBanner);
 
   // Numéro de version : à changer ICI à chaque nouvelle version, il s'affiche sous le titre de toutes les pages
-  const VERSION = "v0.33";
+  const VERSION = "v0.34";
   document.addEventListener("DOMContentLoaded", () => {
     const h = document.querySelector(".topbar h1");
     if (h) h.insertAdjacentHTML("beforeend", '<span class="ver">' + VERSION + "</span>");
@@ -238,5 +238,12 @@
   function setEmojis(map) { opEmojis = {}; Object.keys(map || {}).forEach((k) => { opEmojis[normKey(k)] = decodeEmoji(map[k]); }); }
   const emojiOf = (name) => opEmojis[normKey(name)] || "";
 
-  window.RC = { todayStr, fmtDay, version: VERSION, api: demo ? demoApi : pbApi, setEmojis, emojiOf, decodeEmoji, setStyles, fStyle, autoColor, normKey, demo, demoAdmin, PB, photoUrl, esc, lsGet, lsSet, fmtDate, nomComplet, toast };
+  // ---------- icône des lieux de mise à disposition : choisie dans l'admin, sinon devinée d'après le nom ----------
+  const ICONES_LIEUX = [[/secretar/, "🗂️"], [/accueil/, "🛎️"], [/atelier/, "🛠️"], [/pause|cafe|detente/, "☕"], [/coffre/, "🔒"], [/informatique/, "💻"], [/cours|amphi|\btd\b/, "🎓"], [/labo/, "🔬"],
+    [/casier|courrier|boite aux lettres/, "📮"], [/enseignant|\bprof/, "🧑‍🏫"], [/magasin|reserve|stock/, "📦"], [/bureau/, "💼"]];
+  const lieuKey = (name) => ("lieu:" + name).slice(0, 60);      // rangée avec les émoticones des opérateurs
+  const guessLieu = (name) => (ICONES_LIEUX.find(([re]) => re.test(normKey(name))) || [null, "📍"])[1];
+  const lieuIcon = (name) => emojiOf(lieuKey(name)) || guessLieu(name);
+
+  window.RC = { todayStr, fmtDay, version: VERSION, api: demo ? demoApi : pbApi, setEmojis, emojiOf, lieuKey, guessLieu, lieuIcon, decodeEmoji, setStyles, fStyle, autoColor, normKey, demo, demoAdmin, PB, photoUrl, esc, lsGet, lsSet, fmtDate, nomComplet, toast };
 })();
