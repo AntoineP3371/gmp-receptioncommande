@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Réception colis – opérateurs GMP</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📦</text></svg>">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=0.32">
 </head>
 <body>
 <div class="topbar"><img src="logo.webp" alt="GMP – IUT de Bordeaux"><h1>Je réceptionne un colis</h1>
@@ -50,9 +50,9 @@
 <div class="lightbox" id="lb" hidden><img id="lbimg" alt="Photo de la réception"><span>Toucher pour fermer</span></div>
 <div class="overlay" id="ov" hidden><div class="sheet" id="sheet"></div></div>
 
-<script src="config.js"></script>
+<script src="config.js?v=0.32"></script>
 <script src="qrcode.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=0.32"></script>
 <script src="clavier.js"></script>
 <script>
 (function () {
@@ -452,7 +452,7 @@
 
   // ---------- photo prise avec l'appareil sur lequel l'appli est ouverte ----------
   let cam = null;                              // caméra de l'écran « Réception enregistrée »
-  const CAM = { video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false };
+  const CAM = { video: { facingMode: { ideal: "user" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false };
   function camStop() {
     if (cam && cam.stream) cam.stream.getTracks().forEach((t) => t.stop());
     if (cam && cam.url) URL.revokeObjectURL(cam.url);
@@ -505,7 +505,7 @@
       return;
     }
     if (id === "camfile") {
-      const mine = cam, inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.setAttribute("capture", "environment");
+      const mine = cam, inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.setAttribute("capture", "user");
       inp.onchange = async () => {
         const f = inp.files[0]; if (!f || cam !== mine) return;
         try {
