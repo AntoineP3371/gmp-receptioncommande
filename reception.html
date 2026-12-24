@@ -346,7 +346,7 @@
   // bouton du bas : « Terminer » tant qu'il n'y a pas de photo à envoyer, « Envoyer avec photo » dès qu'il y en a une
   function footPaint() {
     const b = $("fclose") || $("fsendphoto"); if (!b) return;
-    const photo = !!cam && cam.phase === "review";
+    const photo = !!cam && !!cam.url && !cam.sent;
     b.id = photo ? "fsendphoto" : "fclose"; b.textContent = photo ? "📧 Envoyer avec photo" : "Terminer"; b.disabled = false;
   }
   // mails partis : retour automatique à la page de réception après 5 s (ou tout de suite avec le bouton)
@@ -366,7 +366,7 @@
   function camKeep(blob) {
     const mine = cam;
     camForget();
-    mine.blob = blob; mine.url = URL.createObjectURL(blob); mine.phase = "review"; mine.err = ""; mine.seq++;
+    mine.blob = blob; mine.url = URL.createObjectURL(blob); mine.err = ""; mine.seq++;
     const lot = form.lot, p = api.photo(lot, blob, false)
       .then((res) => { mine.nom = res.photo_nom || ""; })
       .catch((e) => { if (cam === mine && mine.busy === p) { mine.err = "Photo pas encore enregistrée (" + e.message + ") : elle sera renvoyée avec « Envoyer avec photo »."; mine.unsaved = true; camPaint(); } })
@@ -384,16 +384,14 @@
       if (!res.erreur) toast("✅ Photo envoyée, mails partis.", "ok");
       if (cam !== mine || !form || form.lot !== lot) return;
       clearInterval(pollTimer);
+      mine.sent = true; camPaint();
       photoRecue(res.erreur ? "⚠️ Réception enregistrée, mais le mail n'a pas pu partir (réglage SMTP ?)." : "✅ Photo reçue, mails envoyés avec la photo.");
-      const url = mine.url; mine.url = ""; camStop();
-      $("cambox").innerHTML = `<div class="pmedia"><img alt="Photo envoyée" src="${esc(url)}"></div><div class="pact">✅ Photo envoyée</div>`;
-      footPaint();
       if (!res.erreur) retourBientot();
     } catch (e) { toast(e.message, "err"); footPaint(); }
   }
   let pollTimer = null;
   function step2(lot) {
-    camStop(); cam = { phase: "off", stream: null, blob: null, url: "", nom: "", busy: null, seq: 0, noCam: false, err: "" };
+    camStop(); cam = { stream: null, sent: false, blob: null, url: "", nom: "", busy: null, seq: 0, noCam: false, err: "" };
     const photoUrl = new URL("photo.html?lot=" + encodeURIComponent(lot), location.href).href;
     form = { step2: true, lot };
     let qrHtml = "";
@@ -410,6 +408,7 @@
           <div class="pbody camcol cambox" id="cambox"></div>
         </div>
         <div class="photofull">
+          <div id="lotphoto" class="lotphoto"></div>
           <div id="lotstate" class="lotstate">⏳ En attente de la photo…</div>
           <div id="lotmails"></div>
           <p class="note">Sans envoi de votre part, le mail part tout seul au bout de 5 minutes (avec la photo s'il y en a une).${RC.demo ? ` · Mode démo : <a href="${esc(photoUrl)}" target="_blank">ouvrir la page photo dans ce navigateur</a>` : ""}</p>
@@ -427,17 +426,14 @@
         if (!form || form.lot !== lot) return;
         if (st.sent) {
           clearInterval(pollTimer);
+          if (cam) { camForget(); cam.url = st.photo ? RC.photoUrl(st) : ""; cam.sent = true; camPaint(); }
           photoRecue(st.erreur ? "⚠️ Réception enregistrée, mais le mail n'a pas pu partir (réglage SMTP ?)." : (st.photo ? "✅ Photo reçue, mails envoyés avec la photo." : "✅ Mails envoyés (sans photo)."));
-          const url = st.photo ? RC.photoUrl(st) : "";
-          camStop();
-          $("cambox").innerHTML = url ? `<div class="pmedia"><img alt="Photo envoyée" src="${esc(url)}"></div><div class="pact">✅ Photo envoyée</div>` : `<div class="pmedia picon big">✅</div><div class="pact">${st.photo ? "Photo envoyée" : "Mail parti sans photo"}</div>`;
-          footPaint();
           if (!st.erreur) retourBientot();
           if (RC.demo && st.demoMails) $("lotmails").innerHTML = '<p class="note">Mode démo — voici ce qui serait parti :</p>' + st.demoMails.map((m) => `<div class="mailprev">${esc(m)}</div>`).join("");
         } else if (cam && !cam.busy && seq === cam.seq && (st.photo_nom || "") !== cam.nom) {   // nouvelle photo (téléphone) ou photo retirée
           cam.nom = st.photo_nom || "";
           camForget();
-          if (cam.nom) { cam.url = RC.photoUrl(st); cam.phase = "review"; } else cam.phase = cam.stream ? "live" : "off";
+          if (cam.nom) cam.url = RC.photoUrl(st);
           cam.err = ""; camPaint();
         }
       } catch (e) { /* nouvelle tentative au prochain tour */ }
@@ -471,15 +467,26 @@
     c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
     c.toBlob((b) => (b ? resolve(b) : reject(new Error("Photo illisible"))), "image/jpeg", 0.7);
   });
+  // colonne de droite : toujours ce que voit la caméra ; la photo retenue (téléphone ou appareil) s'affiche dessous, au centre
   function camPaint() {
     const box = $("cambox"); if (!box || !cam) return;
-    const err = cam.err ? `<div class="err">${esc(cam.err)}</div>` : "";
-    const media = (h, cls) => `<div class="pmedia ${cls || ""}">${h}</div>`;
-    if (cam.phase === "review") box.innerHTML = media(`<img alt="Aperçu de la photo" src="${esc(cam.url)}">`) + '<button class="btn ghost camcta" id="camagain" type="button">🔄 Reprendre</button>' + err;
-    else if (cam.phase === "live") { box.innerHTML = media('<video id="camv" autoplay playsinline muted></video>') + '<button class="btn camcta" id="camshot" type="button">📸 Prendre la photo</button>' + err; $("camv").srcObject = cam.stream; }
-    else if (cam.noCam) box.innerHTML = media('<p class="note">Caméra indisponible ou refusée sur cet appareil</p>', "picon") + '<button class="btn camcta" id="camfile" type="button">📁 Choisir une photo</button>' + err;
-    else box.innerHTML = media("📷", "picon big") + '<button class="btn camcta" id="fcam" type="button">📷 Activer la caméra</button>' + err;
-    if (cam.phase === "review") photoEtat("✅ Photo prise", true); else photoEtat("⏳ En attente de la photo…", false);
+    const mode = cam.stream ? "live" : cam.noCam ? "file" : "off";
+    if (box.dataset.mode !== mode) {     // on ne reconstruit pas la vidéo à chaque photo (pas de clignotement)
+      box.dataset.mode = mode;
+      const media = mode === "live" ? '<div class="pmedia"><video id="camv" autoplay playsinline muted></video></div>'
+        : mode === "file" ? '<div class="pmedia picon"><p class="note">Caméra indisponible ou refusée sur cet appareil</p></div>' : '<div class="pmedia picon big">📷</div>';
+      box.innerHTML = media + `<button class="btn camcta" id="${mode === "live" ? "camshot" : mode === "file" ? "camfile" : "fcam"}" type="button"></button><div class="err" id="camerr"></div>`;
+      if (mode === "live") $("camv").srcObject = cam.stream;
+    }
+    const b = box.querySelector("button");
+    b.hidden = !!cam.sent;
+    b.textContent = mode === "live" ? (cam.url ? "🔄 Reprendre la photo" : "📸 Prendre la photo") : mode === "file" ? (cam.url ? "📁 Choisir une autre photo" : "📁 Choisir une photo") : "📷 Activer la caméra";
+    $("camerr").textContent = cam.err || "";
+    const ph = $("lotphoto"), img = ph.querySelector("img");
+    if (!cam.url) ph.innerHTML = "";
+    else if (!img || img.getAttribute("src") !== cam.url) ph.innerHTML = `<img alt="Photo retenue" src="${esc(cam.url)}">`;
+    ph.closest(".sbody").classList.toggle("hasphoto", !!cam.url);
+    if (!cam.sent) { if (cam.url) photoEtat("✅ Photo prise", true); else photoEtat("⏳ En attente de la photo…", false); }
     footPaint();
   }
   // ouvre la caméra dans la page ; auto = juste après la validation (sans message si l'appareil n'en a pas)
@@ -489,7 +496,7 @@
     try { stream = await navigator.mediaDevices.getUserMedia(CAM); } catch (e) { /* pas de caméra, ou refusée */ }
     if (!mine || cam !== mine || !form || form.lot !== lot || $("ov").hidden || mine.stream) { if (stream) stream.getTracks().forEach((t) => t.stop()); return; }   // l'opérateur est déjà passé à autre chose
     if (!stream) { if (!auto) { mine.noCam = true; camPaint(); } return; }
-    mine.stream = stream; mine.phase = "live"; camPaint();
+    mine.stream = stream; camPaint();
   }
   async function camClick(b) {
     const id = b.id;
@@ -499,11 +506,6 @@
       if (!v || !v.videoWidth) { cam.err = "La caméra n'est pas encore prête, réessayez dans un instant."; camPaint(); return; }
       try { const blob = await camBlob(v, v.videoWidth, v.videoHeight); if (cam === mine) camKeep(blob); } catch (e) { cam.err = e.message; camPaint(); }
       return;
-    }
-    if (id === "camagain") {
-      camForget(); cam.seq++; cam.err = "";
-      if (cam.stream) { cam.phase = "live"; camPaint(); return; }
-      cam.phase = "off"; camPaint(); await startCam(form.lot); return;
     }
     if (id === "camfile") {
       const mine = cam, inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.setAttribute("capture", "environment");

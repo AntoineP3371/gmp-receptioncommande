@@ -401,3 +401,16 @@ b.wait { color: var(--orange); }
 .sheet.full .actions .btn { min-height: 100px; font-size: 1.4rem; }
 .selbar .btn { min-height: 84px; font-size: 1.25rem; }
 .sheet.full .sbody.step2 .pmedia { height: 37vh; }
+/* colonne des filtres élargie : logo, nom du fournisseur et compteur sur une seule ligne */
+.layout { grid-template-columns: clamp(300px, 28vw, 400px) minmax(0, 1fr); }
+.side .chip.four { flex-wrap: nowrap; }
+.side .chip.four .flogo { max-width: 130px; }
+.side .chip.four span { flex: 1 1 auto; white-space: nowrap; overflow: hidden; overflow-wrap: normal; text-overflow: ellipsis; }
+.side .chip.four small { flex: none; padding-left: 0; }
+@media (max-width: 900px) { .layout { display: block; } }
+/* photo retenue, centrée sous le QR code et la caméra */
+.lotphoto { display: flex; justify-content: center; }
+.lotphoto img { height: 27vh; max-width: 100%; object-fit: contain; border: 3px solid var(--blue); border-radius: 14px; background: #000; margin-bottom: 10px; }
+.sheet.full .sbody.step2.hasphoto .pmedia { height: 24vh; }
+.sheet.full .sbody.step2.hasphoto .qrbox img { max-height: 100%; width: auto; }
+.sheet.full .sbody.step2 .camcta { min-height: 70px; }
