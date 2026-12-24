@@ -383,7 +383,7 @@ b.wait { color: var(--orange); }
 @media (max-width: 900px) { .side .chip.four { min-height: 68px; } .chip.four .flogo { height: 44px; max-width: 120px; } }
 
 /* page « Réception enregistrée » : colonne « cet appareil » (droite) plus grande que la colonne « téléphone » */
-@media (min-width: 601px) { .sheet.full .sbody.step2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); } }
+@media (min-width: 601px) { .sheet.full .sbody.step2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .sheet.full .sbody.step2 .pmedia { height: 48vh; }
 .sheet.full .sbody.step2 { row-gap: 10px; }
 .photofull .lotstate { margin: 0; padding: 10px; }
