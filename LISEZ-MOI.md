@@ -89,6 +89,10 @@ Bouton ✏️ sur chaque ligne « Attendue » : prénom, nom, **adresse e-mail**
 
 - **Colonne de filtres à gauche** : une liste verticale de **fournisseurs** (point de couleur et nombre de commandes) puis de **personnes** en attente de commande, avec de grandes zones à toucher. Elle reste affichée pendant qu'on fait défiler les tuiles et défile seule quand il y a beaucoup de personnes. Toucher un élément filtre, le retoucher retire le filtre ; **Effacer** remet tout à zéro.
 - **À droite** : la recherche, les boutons (Effacer, ＋ Colis non déclaré, ☰ Liste, ⌨), les onglets « À réceptionner » / « Déjà réceptionnés », puis les tuiles.
+- **Ordre des commandes** : à réceptionner, d'abord celles attendues aujourd'hui, puis en retard, puis les autres par nom ; réceptionnées, les plus anciennes en premier, avec « en attente depuis N j ».
+- **Validation rapide** : le dernier lieu de dépôt utilisé est déjà sélectionné (à vérifier avant de valider) ; le commentaire s'ouvre avec « ＋ Ajouter un commentaire » ; après validation, l'appareil photo de l'écran s'ouvre seul s'il y en a un (« ← QR code / sans photo » pour revenir).
+- **✔️ Récupéré** : quand le colis a été remis, la commande sort de la liste (bouton « Annuler » pendant 8 secondes) et ne peut plus être relancée. L'admin l'affiche « Récupérée » (et sa date dans l'export Excel).
+- **Retour automatique** : après 1 minute sans toucher l'écran, la recherche, les filtres et la sélection s'effacent.
 - **Relancer une personne** : dans l'onglet « Déjà réceptionnés », chaque commande a un bouton **🔔 Relancer**. Après confirmation, un mail « Rappel : votre commande vous attend » (nombre de colis, lieu, remarque éventuelle, photo de la réception et nom de l'opérateur) part au commandeur. Une relance par heure et par commande au maximum ; la tuile indique « Relancé N fois · dernière le … ». Pas de bouton si la personne n'a pas d'e-mail (colis non déclaré).
 - Sur un écran étroit (moins de 900 px), la colonne de filtres passe au-dessus de la recherche, en pastilles sur plusieurs lignes.
 

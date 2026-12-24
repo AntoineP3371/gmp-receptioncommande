@@ -193,7 +193,7 @@
     $("rows").innerHTML = list.map((r) => {
       const rc = r.statut === "recu";
       return `<tr><td class="nowrap">${dt(r.created)}</td><td><b>${esc((r.nom || "").toUpperCase())}</b></td><td>${esc(r.prenom)}</td><td>${esc(r.email)}</td><td>${esc(r.fournisseur)}</td><td>${esc(r.contenu)}</td><td>${esc(r.reference)}</td><td class="nowrap">${esc(RC.fmtDay(r.date_prevue))}</td>
-        <td>${(rc ? '<span class="pill ok">Réceptionnée</span>' : '<span class="pill att">Attendue</span>') + (r.non_declare ? ' <span class="pill warn">non déclarée</span>' : '')}</td>
+        <td>${(rc ? (r.recup_le ? '<span class="pill ok" title="' + esc(dt(r.recup_le)) + '">Récupérée</span>' : '<span class="pill ok">Réceptionnée</span>') : '<span class="pill att">Attendue</span>') + (r.non_declare ? ' <span class="pill warn">non déclarée</span>' : '')}</td>
         <td class="nowrap">${rc ? dt(r.recu_le) : ""}</td><td>${rc ? r.nb_recus : ""}</td>
         <td>${rc ? (r.etat === "complete" ? '<span class="pill ok">Oui</span>' : '<span class="pill warn">Non</span>') : ""}</td>
         <td>${rc ? (r.abime ? '<span class="pill warn">Oui</span>' : "Non") : ""}</td>
@@ -265,7 +265,7 @@
     if (!confirm("Annuler cette réception ?\n\n" + who(r) + "\n\nLa commande redevient « attendue » et réapparaît chez les opérateurs. Le mail déjà envoyé au commandeur ne peut pas être rappelé" + (r.hasPhoto ? ", et la photo sera supprimée." : "."))) return;
     // la photo est partagée par le lot : on ne supprime le fichier que si personne d'autre ne l'utilise
     const shared = rows.some((x) => x.id !== r.id && x.photo_rec === r.id);
-    const patch = { statut: "attendu", recu_le: "", etat: "", nb_recus: 0, abime: false, lieu: "", commentaire: "", operateur: "", lot: "", mail_envoye: false, mail_erreur: "", photo_rec: "", photo_nom: "" };
+    const patch = { statut: "attendu", recu_le: "", etat: "", nb_recus: 0, abime: false, lieu: "", commentaire: "", operateur: "", lot: "", mail_envoye: false, mail_erreur: "", photo_rec: "", photo_nom: "", recup_le: "", relances: 0, relance_le: "" };
     if (!shared) { patch.photo = ""; if (demo) patch.photo_data = ""; }
     try { await patchRec(r.id, patch); toast("Réception annulée : la commande est de nouveau attendue.", "ok"); load(); } catch (err) { toast(err.message, "err"); }
   }
@@ -289,7 +289,7 @@
       const rc = r.statut === "recu";
       return {
         "Déclarée le": dt(r.created), "Nom": r.nom, "Prénom": r.prenom, "E-mail": r.email, "Fournisseur": r.fournisseur, "Contenu": r.contenu, "N° commande": r.reference, "Prévue le": RC.fmtDay(r.date_prevue),
-        "Statut": rc ? "Réceptionnée" : "Attendue", "Reçue le": rc ? dt(r.recu_le) : "", "Colis reçus": rc ? r.nb_recus : "",
+        "Statut": rc ? (r.recup_le ? "Récupérée" : "Réceptionnée") : "Attendue", "Reçue le": rc ? dt(r.recu_le) : "", "Récupérée le": rc ? dt(r.recup_le) : "", "Colis reçus": rc ? r.nb_recus : "",
         "Complète": rc ? (r.etat === "complete" ? "Oui" : "Non") : "", "Abîmée": rc ? (r.abime ? "Oui" : "Non") : "",
         "Lieu de mise à disposition": r.lieu, "Opérateur": r.operateur, "Commentaire": r.commentaire,
         "Non déclarée": r.non_declare ? "Oui" : "", "Mail": rc ? MAIL[r.mail][1] : "", "Photo": r.photoUrl && r.photoUrl !== "#" ? r.photoUrl : (r.hasPhoto ? "oui" : ""),

@@ -28,7 +28,7 @@ function pub(r) {
     etat: r.getString("etat"), nb_recus: r.getInt("nb_recus"), abime: r.getBool("abime"),
     lieu: r.getString("lieu"), commentaire: r.getString("commentaire"),
     photo_rec: r.getString("photo_rec"), photo_nom: photoNom(r), date_prevue: r.getString("date_prevue"), non_declare: r.getBool("non_declare"),
-    can_remind: !!r.getString("email"), relances: r.getInt("relances"), relance_le: r.getString("relance_le"),
+    can_remind: !!r.getString("email"), relances: r.getInt("relances"), relance_le: r.getString("relance_le"), recup_le: r.getString("recup_le"),
   };
 }
 

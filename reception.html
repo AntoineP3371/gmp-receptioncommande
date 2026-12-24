@@ -73,7 +73,16 @@
     render();
   }
 
-  function visibleBase() { return items.filter((r) => r.statut === tab); }
+  const inTab = (r, t) => r.statut === t && !(t === "recu" && r.recup_le);        // une commande récupérée sort de la liste
+  function visibleBase() { return items.filter((r) => inTab(r, tab)).sort(tab === "attendu" ? byUrgency : byOldest); }
+  // à réceptionner : attendues aujourd'hui, puis en retard, puis les autres ; par nom dans chaque groupe
+  const rank = (r) => (isToday(r) ? 0 : isLate(r) ? 1 : 2);
+  const byUrgency = (a, b) => rank(a) - rank(b) || norm(a.nom + " " + a.prenom).localeCompare(norm(b.nom + " " + b.prenom));
+  const byOldest = (a, b) => String(a.recu_le).localeCompare(String(b.recu_le));     // réceptionnés : les plus anciens en premier
+  // nombre de jours calendaires depuis une date
+  const daysSince = (iso) => { const d = new Date(String(iso).replace(" ", "T")), n = new Date(); return Math.max(0, Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000)); };
+  const ago = (iso) => { const n = daysSince(iso); return n === 0 ? "aujourd'hui" : n === 1 ? "hier" : "il y a " + n + " j"; };
+  const waiting = (r) => { const n = daysSince(r.recu_le); return n === 0 ? "arrivée aujourd'hui" : "en attente depuis " + n + " j"; };
   function matches(r) {
     if (fFour && r.fournisseur !== fFour) return false;
     if (fPers && norm(r.nom + " " + r.prenom) !== fPers) return false;
@@ -86,8 +95,8 @@
 
   function render() {
     const base = visibleBase();
-    $("cA").textContent = "(" + items.filter((r) => r.statut === "attendu").length + ")";
-    $("cR").textContent = "(" + items.filter((r) => r.statut === "recu").length + ")";
+    $("cA").textContent = "(" + items.filter((r) => inTab(r, "attendu")).length + ")";
+    $("cR").textContent = "(" + items.filter((r) => inTab(r, "recu")).length + ")";
     document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("on", t.dataset.tab === tab));
 
     // chips fournisseurs (avec compteurs)
@@ -95,7 +104,7 @@
     const fours = Object.keys(cnt).sort((a, b) => a.localeCompare(b, "fr"));
     if (fFour && !cnt[fFour]) fFour = "";
     $("chipsF").innerHTML = '<span class="lbl">Fournisseur</span>' + (fours.length ? "" : '<span class="note">—</span>') +
-      fours.map((f) => `<button class="chip ${f === fFour ? "on" : ""}" data-four="${esc(f)}"><i class="dot" style="background:${RC.fStyle(f).bg}"></i>${esc(f)}<small>${cnt[f]}</small></button>`).join("");
+      fours.map((f) => { const st = RC.fStyle(f); return `<button class="chip four ${f === fFour ? "on" : ""}" data-four="${esc(f)}" style="border-left-color:${st.bg}">${st.logo ? `<img class="flogo" alt="" src="${st.logo}">` : `<i class="dot" style="background:${st.bg}"></i>`}<span>${esc(f)}</span><small>${cnt[f]}</small></button>`; }).join("");
 
     // une pastille par personne (avec le nombre de commandes), seulement celles qui ont des commandes dans l'onglet
     const pc = {};
@@ -129,6 +138,8 @@
   const relBtn = (r) => !r.can_remind ? `<div class="note">Pas d'e-mail : relance impossible</div>` :
     `<button class="btn relance" data-remind="${esc(r.id)}">🔔 Relancer</button>${r.relances ? `<div class="note">Relancé ${r.relances} fois · dernière le ${fmtDate(r.relance_le)}</div>` : ""}`;
 
+  const doneBtns = (r) => `<button class="btn recup" data-recup="${esc(r.id)}">✔️ Récupéré</button>${relBtn(r)}`;
+
   const fhead = (name) => { const st = RC.fStyle(name); return `<div class="t5-head" style="background:${st.bg};color:${st.fg}">${st.logo ? `<img class="flogo" alt="" src="${st.logo}">` : ""}<span>${esc(name)}</span></div>`; };
   const fpill = (name) => { const st = RC.fStyle(name); return `<span class="fpill" style="background:${st.bg};color:${st.fg}">${st.logo ? `<img class="flogo" alt="" src="${st.logo}">` : ""}${esc(name)}</span>`; };
 
@@ -144,31 +155,40 @@
         <div class="t5-body"><div class="who">${esc(nomComplet(r))}</div>
         ${r.contenu ? `<div class="what">${esc(r.contenu)}</div>` : ""}
         <div class="state ${st.bad ? "warn" : "ok"}">${st.bad ? "⚠️" : "✅"} ${st.txt}</div>
-        <div class="meta">${r.non_declare ? "<b class=\"nd\">non déclaré</b>" : ""}<span>📍 ${esc(r.lieu)}</span><span>${fmtDate(r.recu_le)}${r.operateur ? " · " + (RC.emojiOf(r.operateur) ? RC.emojiOf(r.operateur) + " " : "") + esc(r.operateur) : ""}</span></div>
-        ${photoTag(r)}${relBtn(r)}</div></div>`;
+        <div class="meta">${r.non_declare ? "<b class=\"nd\">non déclaré</b>" : ""}<span>📍 ${esc(r.lieu)}</span><b class="wait">${waiting(r)}</b><span>${fmtDate(r.recu_le)}${r.operateur ? " · " + (RC.emojiOf(r.operateur) ? RC.emojiOf(r.operateur) + " " : "") + esc(r.operateur) : ""}</span></div>
+        ${photoTag(r)}${doneBtns(r)}</div></div>`;
     }
     const on = sel.has(r.id);
     return `<button class="tile t5${on ? "sel" : ""} ${isToday(r) ? "today" : ""} ${isLate(r) ? "late" : ""}" data-id="${esc(r.id)}">${multi ? `<span class="check">${on ? "✓" : ""}</span>` : ""}
       ${fhead(r.fournisseur)}
       <div class="t5-body"><div class="who">${esc(nomComplet(r))}</div>
       ${r.contenu ? `<div class="what">${esc(r.contenu)}</div>` : ""}
-      <div class="meta">${r.reference ? `<span>N° ${esc(r.reference)}</span>` : ""}<span>${r.non_declare ? "<b class=\"nd\">non déclaré</b>" : "déclarée le " + fmtDate(r.created)}</span>${prevTxt(r)}</div></div></button>`;
+      ${r.reference ? `<div class="ref">N° ${esc(r.reference)}</div>` : ""}
+      <div class="meta"><span>${r.non_declare ? "<b class=\"nd\">non déclaré</b>" : "déclarée " + ago(r.created)}</span>${prevTxt(r)}</div></div></button>`;
   }
 
   function row(r) {
     if (r.statut === "recu") {
       const st = stateOf(r);
       return `<div class="lrow done"><span class="lf">${fpill(r.fournisseur)}</span><span class="ln">${esc(nomComplet(r))}</span><span class="lc">${esc(r.contenu)}</span>
-        <span class="state ${st.bad ? "warn" : "ok"}">${st.bad ? "⚠️" : "✅"} ${st.txt}</span><span class="lm">📍 ${esc(r.lieu)}<br>${fmtDate(r.recu_le)}</span>${photoTag(r) || "<span></span>"}<span>${relBtn(r)}</span></div>`;
+        <span class="state ${st.bad ? "warn" : "ok"}">${st.bad ? "⚠️" : "✅"} ${st.txt}</span><span class="lm">📍 ${esc(r.lieu)}<br>${fmtDate(r.recu_le)}<br><b class="wait">${waiting(r)}</b></span>${photoTag(r) || "<span></span>"}<span>${doneBtns(r)}</span></div>`;
     }
     const on = sel.has(r.id);
     return `<button class="lrow ${on ? "sel" : ""} ${isToday(r) ? "today" : ""} ${isLate(r) ? "late" : ""}" data-id="${esc(r.id)}"><span class="lf">${fpill(r.fournisseur)}</span><span class="ln">${esc(nomComplet(r))}</span><span class="lc">${esc(r.contenu)}${r.reference ? ` <small>(N° ${esc(r.reference)})</small>` : ""}</span>
-      <span class="lm">${fmtDate(r.created)}${prevTxt(r) ? "<br>" + prevTxt(r) : ""}</span>${multi ? `<span class="check">${on ? "✓" : ""}</span>` : "<span></span>"}</button>`;
+      <span class="lm">déclarée ${ago(r.created)}${prevTxt(r) ? "<br>" + prevTxt(r) : ""}</span>${multi ? `<span class="check">${on ? "✓" : ""}</span>` : "<span></span>"}</button>`;
   }
 
   // ---------- événements de la liste ----------
   // photo d'une réception : touchée, elle s'affiche en grand
   $("grid").addEventListener("click", async (e) => {
+    const gb = e.target.closest("[data-recup]");
+    if (gb) {
+      const r = items.find((x) => x.id === gb.dataset.recup); if (!r) return;
+      gb.disabled = true;
+      try { await api.recupere({ id: r.id }); await load(); undoToast(nomComplet(r) + " : colis récupéré.", async () => { await api.recupere({ id: r.id, annuler: true }); await load(); }); }
+      catch (err) { toast(err.message, "err"); gb.disabled = false; }
+      return;
+    }
     const rb = e.target.closest("[data-remind]");
     if (rb) {
       const r = items.find((x) => x.id === rb.dataset.remind); if (!r) return;
@@ -223,7 +243,7 @@
     const picked = items.filter((r) => sel.has(r.id) && r.statut === "attendu");
     if (!picked.length) return;
     const memo = lsGet("rc_operateur", "");
-    form = { picked, etat: "complete", abime: false, lieu: "", commentaire: "", operateur: memo, err: "" };
+    form = { picked, etat: "complete", abime: false, lieu: lieux.includes(lsGet("rc_lieu", "")) ? lsGet("rc_lieu", "") : "", commentaire: "", showCom: false, operateur: memo, err: "" };
     drawForm();
     $("ov").hidden = false;
   }
@@ -240,14 +260,15 @@
             <div class="recrow"><div class="t"><b>${esc(nomComplet(r))}</b><small>${esc(r.fournisseur)}${r.contenu ? " — " + esc(r.contenu) : ""}</small></div>
             <div class="stepper"><button data-dec="${esc(r.id)}">−</button><span>${sel.get(r.id)} colis</span><button data-inc="${esc(r.id)}">+</button></div></div>`).join("")}
           </div>
-          <h3>Commentaire <span class="note" style="text-transform:none">(facultatif)</span></h3>
-          <textarea id="com" rows="3" placeholder="Ex. boîte écrasée, il manque la notice…">${esc(f.commentaire)}</textarea>
+          ${f.showCom || f.commentaire ? `<h3>Commentaire <span class="note" style="text-transform:none">(facultatif)</span></h3>
+          <textarea id="com" rows="3" placeholder="Ex. boîte écrasée, il manque la notice…">${esc(f.commentaire)}</textarea>`
+          : '<button class="btn ghost addcom" id="faddcom" type="button">＋ Ajouter un commentaire</button>'}
         </div>
         <div class="scol">
           <h3 style="margin-top:0">Mis à disposition à…</h3>
-          <div class="choices">${lieux.map((l) => `<button class="choice ${f.lieu === l ? "on" : ""}" data-lieu="${esc(l)}">📍 ${esc(l)}</button>`).join("")}</div>
+          <div class="choices big">${lieux.map((l) => `<button class="choice ${f.lieu === l ? "on" : ""}" data-lieu="${esc(l)}">📍 ${esc(l)}</button>`).join("")}</div>
           <h3>Opérateur <span class="note" style="text-transform:none">(facultatif)</span></h3>
-          ${operateurs.length ? `<div class="choices" id="opbtns">${operateurs.map((o) => `<button class="choice ${f.operateur === o ? "on" : ""}" data-op="${esc(o)}">${RC.emojiOf(o) || "👤"} ${esc(o)}</button>`).join("")}</div>` : ""}
+          ${operateurs.length ? `<div class="choices big" id="opbtns">${operateurs.map((o) => `<button class="choice ${f.operateur === o ? "on" : ""}" data-op="${esc(o)}">${RC.emojiOf(o) || "👤"} ${esc(o)}</button>`).join("")}</div>` : ""}
           <input type="text" id="op" placeholder="${operateurs.length ? "Autre nom (saisie libre)" : "Nom de l'opérateur"}" value="${esc(txt)}" style="margin-top:10px">
         </div>
       </div>
@@ -286,6 +307,7 @@
       }
       $("ov").hidden = true; form = null; clearInterval(pollTimer); await load(); return;
     }
+    else if (b.id === "faddcom") { form.showCom = true; drawForm(); $("com").focus(); return; }
     else if (b.id === "fcam") { await camOpen(form.lot); return; }
     else if (b.id === "fundo") { await undoLot(); return; }
     else if (b.id === "fnophoto") {
@@ -300,6 +322,7 @@
   async function send() {
     if (!form.lieu) { form.err = "Choisissez le lieu de mise à disposition."; drawForm(); return; }
     lsSet("rc_operateur", form.operateur.trim());
+    lsSet("rc_lieu", form.lieu);
     const btn = $("fsend"); btn.disabled = true; btn.textContent = "Envoi…";
     try {
       const res = await api.receive({
@@ -309,9 +332,10 @@
       const ko = res.results.filter((r) => r.error);
       form.picked.forEach((r) => sel.delete(r.id));
       multi = false;
+      clearFilters();
       if (ko.length) toast(ko.length + " commande(s) non traitée(s) : " + ko[0].error, "err");
       await load();
-      if (res.lot) step2(res.lot); else { $("ov").hidden = true; form = null; }
+      if (res.lot) { step2(res.lot); autoCam(res.lot); } else { $("ov").hidden = true; form = null; }
     } catch (e) { form.err = e.message; drawForm(); }
   }
 
@@ -370,6 +394,7 @@
 
   // ---------- photo prise avec l'appareil sur lequel l'appli est ouverte ----------
   let cam = null;
+  const CAM = { video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false };
   const camStop = () => { if (cam && cam.stream) cam.stream.getTracks().forEach((t) => t.stop()); };
   const camBlob = (src, w, h) => new Promise((resolve, reject) => {     // réduit la photo (1280 px max, JPEG 70 %)
     const k = Math.min(1, 1280 / Math.max(w, h));
@@ -386,7 +411,7 @@
         ${c.err ? `<div class="err">${esc(c.err)}</div>` : ""}
       </div></div>
       <div class="sfoot"><div class="actions" style="margin:0">
-        <button class="btn ghost" id="camcancel">Annuler</button>
+        <button class="btn ghost" id="camcancel">← QR code / sans photo</button>
         ${review ? '<button class="btn ghost" id="camagain">🔄 Reprendre</button><button class="btn" id="camok">✅ Valider et envoyer</button>'
           : c.stream ? '<button class="btn" id="camshot">📸 Prendre la photo</button>' : '<button class="btn" id="camfile">📁 Choisir une photo</button>'}
       </div></div>`;
@@ -398,8 +423,18 @@
     clearInterval(pollTimer);                    // le suivi reprend au retour sur l'écran précédent
     try {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("pas de caméra");
-      cam.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+      cam.stream = await navigator.mediaDevices.getUserMedia(CAM);
     } catch (e) { cam.msg = "Caméra indisponible ou refusée sur cet appareil. Vous pouvez choisir une photo dans les fichiers, ou scanner le QR code avec un téléphone."; }
+    camDraw();
+  }
+  // après une validation : la caméra de l'appareil s'ouvre d'elle-même s'il y en a une ; sinon on reste sur l'écran du QR code
+  async function autoCam(lot) {
+    let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia(CAM); } catch (e) { return; }
+    if (!form || !form.step2 || form.lot !== lot || $("ov").hidden) { stream.getTracks().forEach((t) => t.stop()); return; }   // l'opérateur est déjà passé à autre chose
+    clearInterval(pollTimer);
+    cam = { lot, phase: "live", stream, blob: null, url: "", msg: "", err: "" };
+    form = { camera: true, lot };
     camDraw();
   }
   function camBack() {                           // retour à l'étape « Réception enregistrée »
@@ -509,6 +544,28 @@
   }
   $("walkinbtn").onclick = openWalkin;
   $("sheet").addEventListener("input", (e) => { if (form && form.walkin) walkInput(e); });
+
+  function clearFilters() { q = ""; fFour = ""; fPers = ""; $("q").value = ""; }
+  // message avec un bouton « Annuler » (8 s)
+  function undoToast(msg, undo) {
+    const old = $("undobar"); if (old) old.remove();
+    const t = document.createElement("div"); t.id = "undobar"; t.className = "undobar";
+    t.innerHTML = "<span></span><button type=\"button\">↩ Annuler</button>";
+    t.firstChild.textContent = msg;
+    t.lastChild.onclick = async () => { t.remove(); try { await undo(); } catch (e) { toast(e.message, "err"); } };
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 8000);
+  }
+  // 1 minute sans toucher l'écran (aucune fenêtre ouverte) : recherche, filtres et sélection effacés, retour à « À réceptionner »
+  const IDLE_MS = 60000;
+  let idleTimer = null;
+  function idleReset() {
+    if (form || !$("ov").hidden) return;
+    clearFilters(); multi = false; sel.clear(); tab = "attendu"; $("lb").hidden = true; window.scrollTo(0, 0); render();
+  }
+  const armIdle = () => { clearTimeout(idleTimer); idleTimer = setTimeout(idleReset, IDLE_MS); };
+  ["pointerdown", "keydown", "input", "scroll"].forEach((ev) => document.addEventListener(ev, armIdle, { capture: true, passive: true }));
+  armIdle();
 
   api.config().then((c) => { fournisseursCfg = c.fournisseurs || []; operateurs = c.operateurs || []; if (c.lieux && c.lieux.length) lieux = c.lieux; RC.setStyles(c.styles, c.fournisseurs); RC.setEmojis(c.emojis); render(); }).catch(() => {});
   Clavier.init({ toggle: $("kbtoggle") });

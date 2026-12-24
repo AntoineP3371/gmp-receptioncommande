@@ -337,3 +337,21 @@ b.nd { color: var(--orange); font-weight: 800; font-size: .8rem; }
   .recep .topbar .zoomctl button { flex: none; }
   .zoomctl button#zval { min-width: 52px; padding: 0 6px; font-size: .8rem; }
 }
+
+/* ---------- Réception : filtres fournisseurs avec logo ---------- */
+.side .chip.four { min-height: 64px; gap: 10px; border-left-width: 10px; font-size: 1.15rem; }
+.chip.four .flogo { height: 30px; max-width: 76px; object-fit: contain; border-radius: 6px; }
+.chip.four .dot { width: 16px; height: 16px; border-radius: 50%; flex: none; }
+/* numéro de commande bien visible, ancienneté d'un colis en attente */
+.tile .ref { font-size: 1.15rem; font-weight: 800; color: var(--blue-dark); overflow-wrap: anywhere; }
+b.wait { color: var(--orange); }
+/* boutons « Récupéré » et « Relancer » */
+.btn.recup { margin-top: 8px; width: 100%; background: var(--green); }
+/* validation : lieux et opérateurs en grands boutons, commentaire replié */
+.sheet.full .choices.big { grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); }
+.sheet.full .choices.big .choice { width: 100%; height: 104px; font-size: 1.3rem; }
+.addcom { margin-top: 16px; }
+/* message avec « Annuler » */
+.undobar { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 100; display: flex; align-items: center; gap: 18px; background: var(--ink); color: #fff; padding: 12px 14px 12px 22px; border-radius: 14px; box-shadow: var(--shadow); font-weight: 600; width: max-content; max-width: 94vw; }
+.undobar button { flex: none; border: 2px solid #fff; background: transparent; color: #fff; border-radius: 12px; min-height: 52px; padding: 0 18px; font-weight: 700; }
+@media (max-width: 900px) { .side .chip.four { min-height: 52px; border-radius: 12px; border-left-width: 8px; } }

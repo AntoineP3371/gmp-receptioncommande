@@ -101,7 +101,7 @@
       if (!rows.length) throw new Error("Réception introuvable.");
       if (rows.some((r) => r.mail_envoye)) throw new Error("Les mails sont déjà partis : la réception ne peut plus être annulée ici (voir l'administration).");
       const reste = l.filter((r) => !(rows.includes(r) && r.non_declare));
-      rows.filter((r) => !r.non_declare).forEach((r) => Object.assign(r, { statut: "attendu", recu_le: "", etat: "", nb_recus: 0, abime: false, lieu: "", commentaire: "", operateur: "", lot: "", mail_envoye: false }));
+      rows.filter((r) => !r.non_declare).forEach((r) => Object.assign(r, { statut: "attendu", recup_le: "", recu_le: "", etat: "", nb_recus: 0, abime: false, lieu: "", commentaire: "", operateur: "", lot: "", mail_envoye: false }));
       demoSave(reste); return { ok: true };
     },
     async lot(lot) {
@@ -123,9 +123,16 @@
     async remind(b) {
       const l = demoLoad(), r = l.find((x) => x.id === b.id);
       if (!r || r.statut !== "recu") throw new Error("Cette commande n'est pas réceptionnée.");
+      if (r.recup_le) throw new Error("Ce colis a déjà été récupéré.");
       if (!r.email) throw new Error("Pas d'adresse e-mail pour cette personne.");
       if (r.relance_le && Date.now() - new Date(r.relance_le).getTime() < 3600000) throw new Error("Une relance vient déjà de partir (une par heure au maximum).");
       r.relances = (r.relances || 0) + 1; r.relance_le = new Date().toISOString(); demoSave(l);
+      return { item: pubOf(r) };
+    },
+    async recupere(b) {
+      const l = demoLoad(), r = l.find((x) => x.id === b.id);
+      if (!r || r.statut !== "recu") throw new Error("Cette commande n'est pas réceptionnée.");
+      r.recup_le = b.annuler ? "" : new Date().toISOString(); demoSave(l);
       return { item: pubOf(r) };
     },
     async config() { const c = lsGet("rc_demo_config", {}); return { fournisseurs: c.fournisseurs || window.FOURNISSEURS || [], operateurs: c.operateurs || [], lieux: c.lieux || [], styles: c.styles || {}, emojis: c.emojis || {} }; },
@@ -156,6 +163,7 @@
     walkinDiscard: (b) => call("/colis/walkin-discard", b),
     undoLot: (b) => call("/colis/undo-lot", b),
     remind: (b) => call("/colis/remind", b),
+    recupere: (b) => call("/colis/recupere", b),
     lot: (lot) => call("/colis/lot?lot=" + encodeURIComponent(lot)),
     sendNow: (lot) => call("/colis/send-now", { lot }),
     async photo(lot, blob) {
@@ -177,7 +185,7 @@
   document.addEventListener("DOMContentLoaded", themeBanner);
 
   // Numéro de version : à changer ICI à chaque nouvelle version, il s'affiche sous le titre de toutes les pages
-  const VERSION = "v0.23";
+  const VERSION = "v0.24";
   document.addEventListener("DOMContentLoaded", () => {
     const h = document.querySelector(".topbar h1");
     if (h) h.insertAdjacentHTML("beforeend", '<span class="ver">' + VERSION + "</span>");
