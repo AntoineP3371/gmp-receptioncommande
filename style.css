@@ -355,3 +355,20 @@ b.wait { color: var(--orange); }
 .undobar { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 100; display: flex; align-items: center; gap: 18px; background: var(--ink); color: #fff; padding: 12px 14px 12px 22px; border-radius: 14px; box-shadow: var(--shadow); font-weight: 600; width: max-content; max-width: 94vw; }
 .undobar button { flex: none; border: 2px solid #fff; background: transparent; color: #fff; border-radius: 12px; min-height: 52px; padding: 0 18px; font-weight: 700; }
 @media (max-width: 900px) { .side .chip.four { min-height: 52px; border-radius: 12px; border-left-width: 8px; } }
+
+/* page « Réception enregistrée » : deux colonnes semblables (téléphone / cet appareil) */
+.sheet.full .sbody.step2 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px clamp(12px, 2vw, 32px); }
+.photocol { display: flex; flex-direction: column; border: 3px solid var(--border); border-radius: 18px; padding: 14px; text-align: center; }
+.sheet .photocol h3 { margin: 0 0 10px; min-height: 2.6em; display: flex; align-items: center; justify-content: center; text-transform: none; letter-spacing: 0; font-size: 1.2rem; color: var(--blue-dark); }
+.pbody { display: flex; flex-direction: column; gap: 10px; }
+.pmedia { height: 40vh; display: flex; align-items: center; justify-content: center; margin: 0; overflow: hidden; }
+.qrbox.pmedia img, .sheet.full .qrbox.pmedia img { width: min(100%, 39vh); height: auto; }
+.cambox .pmedia video, .cambox .pmedia img { width: 100%; height: 100%; max-height: 100%; }
+.pmedia.picon { background: var(--bg); border-radius: 16px; padding: 10px; }
+.pmedia.big { font-size: 5rem; }
+.pact, .cambox .camcta { min-height: 72px; margin: 0; }
+.pact { display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--muted); }
+.camrow { display: flex; gap: 10px; }
+.camrow .btn { flex: 1; min-height: 72px; }
+.photofull { grid-column: 1 / -1; }
+@media (max-width: 600px) { .sheet.full .sbody.step2 { grid-template-columns: minmax(0, 1fr); } }
