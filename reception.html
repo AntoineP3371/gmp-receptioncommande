@@ -242,8 +242,7 @@
   function openForm() {
     const picked = items.filter((r) => sel.has(r.id) && r.statut === "attendu");
     if (!picked.length) return;
-    const memo = lsGet("rc_operateur", "");
-    form = { picked, etat: "complete", abime: false, lieu: lieux.includes(lsGet("rc_lieu", "")) ? lsGet("rc_lieu", "") : "", commentaire: "", showCom: false, operateur: memo, err: "" };
+    form = { picked, etat: "complete", abime: false, lieu: "", commentaire: "", showCom: false, operateur: "", err: "" };
     drawForm();
     $("ov").hidden = false;
   }
@@ -322,8 +321,6 @@
 
   async function send() {
     if (!form.lieu) { form.err = "Choisissez le lieu de mise à disposition."; drawForm(); return; }
-    lsSet("rc_operateur", form.operateur.trim());
-    lsSet("rc_lieu", form.lieu);
     const btn = $("fsend"); btn.disabled = true; btn.textContent = "Envoi…";
     try {
       const res = await api.receive({
